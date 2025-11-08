@@ -19,7 +19,7 @@ AI-assisted web experience for deriving structured test cases from product docum
 1. User enters prompt + uploads documents in the browser.
 2. Client sends payload to backend; files stored securely (temporary bucket or encrypted disk).
 3. Backend cleans the uploads (text extraction, dedup, optional chunking), ensures a File Search Store exists (creates one with `fileSearchStores.create` when needed), and batches file ingestion via `uploadToFileSearchStore` so indexing completes before generation.
-4. On "Generate Test Cases", backend crafts a structured prompt (formatting guidelines, priority levels, etc.) and calls `gemini-2.5-flash-preview-05-20` with a `fileSearch` tool config that points to the store (plus optional metadata filters).
+4. On "Generate Test Cases", backend crafts a structured prompt (formatting guidelines, priority levels, etc.) and calls `gemini-2.5-flash` with a `fileSearch` tool config that points to the store (plus optional metadata filters).
 5. Gemini response is normalized into a typed schema (e.g., title, steps, expected result, coverage tags) and streamed back to the UI for display/export.
 6. Users can issue follow-up prompts; the backend replays prior turns plus existing file references so Gemini stays grounded on the uploaded material while honoring token budgets.
 
@@ -210,8 +210,8 @@ The Gemini API File Search tool (see “Gemini API File Search: A Web Developer 
 ### Document Upload API
 - `POST /api/uploads` accepts `multipart/form-data` via the `files` field (up to 5 files per request).
 - Each file is validated (20MB limit + PDF/DOC/DOCX/Markdown/Text MIME filter), hashed, and written to a unique directory within `TMP_DIR/<uploadId>/`.
-- Metadata is persisted alongside the file (`metadata.json`) containing checksum + original name so later processing stages can locate and ingest the content. The ledger now tracks ingestion status (`pending → processing → ready/failed`) for visibility and retries.
-- A server-side ingestion queue (`lib/server/ingestion-queue.ts`) immediately normalizes the stored file when possible (text/markdown) and streams it into the configured Gemini File Search store. Metadata captures the resulting `documentName` so later stages can reference the processed asset.
+- Metadata is persisted alongside the file (`metadata.json`) containing checksum + original name so later processing stages can locate and ingest the content. The ledger now tracks ingestion status (`pending → processing → ready/failed`), attempt counts, and timestamps for the latest success/failure so retries are observable.
+- A server-side ingestion queue (`lib/server/ingestion-queue.ts`) persists pending jobs to `TMP_DIR/ingestion-queue.json`, normalizes text uploads (`lib/doc-processing/prepare-upload.ts`), and streams each file into the configured Gemini File Search store with automatic retries + exponential backoff. Metadata captures the resulting `documentName` so later stages can reference the processed asset even after a server restart.
 - The API responds with `UploadArtifact` objects (`id`, `name`, `size`, `type`, `status`) which the client stores for later generation requests. The UI can request generation immediately; the backend blocks until the ingestion ledger reports `ready`.
 - Ensure `TMP_DIR` exists and is writable before running `npm run dev`; files are not auto-cleaned yet, so purge periodically during development.
 

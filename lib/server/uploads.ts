@@ -40,7 +40,10 @@ export type UploadLedger = {
   createdAt: string;
   ingestion: {
     status: UploadIngestionStatus;
+    attempts: number;
     updatedAt: string;
+    lastSuccessAt?: string;
+    lastErrorAt?: string;
     documentName?: string;
     documentDisplayName?: string;
     fileSearchStoreName?: string;
@@ -81,11 +84,12 @@ export async function saveUpload(file: File): Promise<SavedUpload> {
     createdAt: new Date().toISOString(),
     ingestion: {
       status: 'pending',
+      attempts: 0,
       updatedAt: new Date().toISOString(),
     },
   });
 
-  enqueueIngestionJob(uploadId);
+  void enqueueIngestionJob(uploadId);
 
   return {
     id: uploadId,
@@ -126,7 +130,11 @@ export async function readUploadLedger(uploadId: string): Promise<UploadLedger> 
   const uploadDir = getUploadDir(uploadId);
   const metadataPath = path.join(uploadDir, METADATA_FILE_NAME);
   const contents = await fs.readFile(metadataPath, 'utf8');
-  return JSON.parse(contents) as UploadLedger;
+  const ledger = JSON.parse(contents) as UploadLedger;
+  if (typeof ledger.ingestion.attempts !== 'number') {
+    ledger.ingestion.attempts = 0;
+  }
+  return ledger;
 }
 
 export async function updateUploadLedger(

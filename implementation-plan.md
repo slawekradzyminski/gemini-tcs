@@ -17,6 +17,7 @@
   - [x] Streaming response panel with schema-validated cards.
   - Filters for priority/risk, CSV/JSON export, copy-to-clipboard for Jira.
   - Indicators for source document citations (per grounding metadata).
+  - [ ] Hide or summarize the verbose live preview once cards have streamed in.
 
 ## 3. Document Processing Pipeline
 - [ ] Implement `lib/doc-processing/`:
@@ -26,6 +27,7 @@
 - [ ] Temporary storage flow:
   - [x] Upload → sanitized temp directory via Next.js API route + metadata ledger.
   - [x] Enqueue File Search ingestion job.
+  - [x] Persist ingestion queue state with durable storage, retries, and metrics so restarts do not drop work.
 
 ## 4. Gemini File Search Integration
 - [ ] `lib/gemini.ts` client wrapper:
@@ -41,7 +43,7 @@
 - [x] API route (e.g., `app/api/generate/route.ts`) that:
   - Validates request payload (prompt, file references, optional metadata filters).
   - Ensures files are ingested and ready before calling Gemini.
-  - Calls `gemini-2.5-flash-preview-05-20` with `fileSearch` tool configuration, metadata filters, and `thinkingConfig`.
+  - Calls `gemini-2.5-flash` with `fileSearch` tool configuration, metadata filters, and `thinkingConfig`.
   - Streams response chunks to the client, enforcing schema validation and JSON card assembly.
 - [ ] Follow-up orchestration:
   - Persist short conversation transcript + store metadata.
@@ -63,6 +65,7 @@
 - [ ] Integration tests mocking Gemini SDK (file ingestion + generation) to verify API route behavior.
 - [ ] E2E test: upload sample files → expect grounded cases with citations → export artifact.
 - [ ] Performance smoke to measure upload + indexing throughput under concurrent docs.
+- [ ] Expand automated tests covering the in-memory ingestion queue and streaming generation flow.
 
 ## 9. Documentation & Launch Prep
 - [ ] Update README sections as code solidifies (env setup, File Search procedures, pricing reminders).

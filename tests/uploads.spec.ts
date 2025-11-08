@@ -18,6 +18,7 @@ async function writeLedger(uploadId: string, status: 'ready' | 'failed', overrid
     createdAt: new Date().toISOString(),
     ingestion: {
       status,
+      attempts: status === 'ready' ? 1 : 0,
       updatedAt: new Date().toISOString(),
       ...(status === 'failed' ? { error: 'bad ingestion' } : {}),
     },
