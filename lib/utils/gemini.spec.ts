@@ -97,4 +97,21 @@ describe('coerceJson', () => {
     const result = coerceJson(json);
     expect(result).toEqual({ key: 'value' });
   });
+
+  it('repairs truncated JSON missing closing braces', () => {
+    const json = '{"cards":[{"title":"One"}';
+    const result = coerceJson(json);
+    expect(result).toEqual({
+      cards: [{ title: 'One' }],
+    });
+  });
+
+  it('repairs truncated JSON embedded in surrounding text', () => {
+    const json =
+      'LLM response start {"cards":[{"title":"One"},{"title":"Two"}]';
+    const result = coerceJson(json);
+    expect(result).toEqual({
+      cards: [{ title: 'One' }, { title: 'Two' }],
+    });
+  });
 });

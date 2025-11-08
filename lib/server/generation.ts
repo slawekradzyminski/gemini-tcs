@@ -9,6 +9,8 @@ import { getGeminiClient } from '@/lib/server/file-search';
 import type { UploadLedger } from '@/lib/server/uploads';
 import type { GenerateContentResponseUsageMetadata } from '@google/genai';
 
+const MAX_OUTPUT_TOKENS = 4096;
+
 export async function streamTestCaseGeneration(options: StreamOptions) {
   const ai = getGeminiClient();
   const contents = [
@@ -38,7 +40,7 @@ export async function streamTestCaseGeneration(options: StreamOptions) {
       responseMimeType: 'application/json',
       responseSchema: RESPONSE_SCHEMA,
       temperature: 0.35,
-      maxOutputTokens: 2048,
+      maxOutputTokens: MAX_OUTPUT_TOKENS,
       thinkingConfig: {
         includeThoughts: false,
         thinkingBudget: 768,

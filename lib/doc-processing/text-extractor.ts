@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import pdfParse from 'pdf-parse';
 import mammoth from 'mammoth';
+import { PDFParse } from 'pdf-parse';
 import type { ExtractionResult } from '@/types/text-extractor';
 import { TEXT_MIME_TYPES, MARKDOWN_MIME_TYPES } from '@/lib/constants/text-extractor';
 
@@ -20,8 +20,8 @@ export const extractTextFromFile = async (
 
   if (isPdf(normalizedMime, ext)) {
     const buffer = await fs.readFile(filePath);
-    const parsed = await pdfParse(buffer);
-    return { text: normalizeText(parsed.text ?? ''), adapter: 'pdf' };
+    const text = await extractPdfText(buffer);
+    return { text: normalizeText(text), adapter: 'pdf' };
   }
 
   if (isDocx(normalizedMime, ext)) {
@@ -46,3 +46,13 @@ const isDocx = (mimeType: string, ext: string) =>
 
 export const normalizeText = (contents: string) =>
   contents.replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
+
+async function extractPdfText(buffer: Buffer) {
+  const parser = new PDFParse({ data: buffer });
+  try {
+    const result = await parser.getText();
+    return result.text ?? '';
+  } finally {
+    await parser.destroy().catch(() => undefined);
+  }
+}

@@ -5,6 +5,7 @@ export const ALLOWED_MIME_TYPES = new Set([
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'text/plain',
   'text/markdown',
+  'application/json',
 ]);
-export const ALLOWED_EXTENSIONS = new Set(['.pdf', '.doc', '.docx', '.md', '.txt']);
+export const ALLOWED_EXTENSIONS = new Set(['.pdf', '.doc', '.docx', '.md', '.txt', '.json']);
 export const METADATA_FILE_NAME = 'metadata.json';
