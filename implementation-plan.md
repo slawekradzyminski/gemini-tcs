@@ -1,17 +1,19 @@
 # Gemini Test Case Generator – Implementation Plan
 
-> Status: Draft (awaiting review)
+> Status: Phase 2 – Client Experience (Foundation completed ✅)
 
 ## 1. Foundation & Environment
-- [ ] Confirm project scaffolding (Next.js app directory, TypeScript, pnpm) and baseline lint/test tooling.
-- [ ] Configure `.env.local` template with `GEMINI_API_KEY`, `UPLOAD_BUCKET`, `TMP_DIR`, and any store identifiers; add validation to fail fast when missing.
-- [ ] Stand up shared dev File Search Store (script to create/find by display name) and document cleanup cadence to stay under the 10-store cap.
+- [x] Confirm project scaffolding (Node.js tooling, package scripts, and planned Next.js app directory) and baseline lint/test scaffolding requirements.
+- [x] Configure `.env.local` template with `GEMINI_API_KEY`, `UPLOAD_BUCKET`, `TMP_DIR`, and store identifiers; add validation to fail fast when missing (`.env.example` + `scripts/validate-env.js`).
+- [x] Stand up shared dev File Search Store helper (script to create/find by display name) and document cleanup cadence to stay under the 10-store cap (`scripts/file-search-store.js` lifecycle commands).
 
 ## 2. Client Experience
+- [ ] Scaffold Next.js App Router project (TypeScript, Tailwind, ESLint/Prettier) with shared UI primitives for cards, input controls, and layout.
 - [ ] Build upload surface:
   - Drag-and-drop multi-file zone with validation (size, type, virus scan hook).
   - Prompt editor with presets (“Smoke”, “Regression”, “Negative Paths”).
   - Follow-up composer that shows conversation history + citations.
+- [ ] Define typed client-side models (prompt drafts, upload artifacts, streamed test case cards) with Zod validators reused by API routes.
 - [ ] Results view:
   - Streaming response panel with schema-validated cards.
   - Filters for priority/risk, CSV/JSON export, copy-to-clipboard for Jira.
