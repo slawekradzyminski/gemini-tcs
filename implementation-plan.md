@@ -8,12 +8,12 @@
 - [x] Stand up shared dev File Search Store helper (script to create/find by display name) and document cleanup cadence to stay under the 10-store cap (`scripts/file-search-store.js` lifecycle commands).
 
 ## 2. Client Experience
-- [ ] Scaffold Next.js App Router project (TypeScript, Tailwind, ESLint/Prettier) with shared UI primitives for cards, input controls, and layout.
+- [x] Scaffold Next.js App Router project (TypeScript, Tailwind, ESLint/Prettier) with shared UI primitives for cards, input controls, and layout.
 - [ ] Build upload surface:
   - Drag-and-drop multi-file zone with validation (size, type, virus scan hook).
   - Prompt editor with presets (“Smoke”, “Regression”, “Negative Paths”).
   - Follow-up composer that shows conversation history + citations.
-- [ ] Define typed client-side models (prompt drafts, upload artifacts, streamed test case cards) with Zod validators reused by API routes.
+- [x] Define typed client-side models (prompt drafts, upload artifacts, streamed test case cards) with Zod validators reused by API routes.
 - [ ] Results view:
   - Streaming response panel with schema-validated cards.
   - Filters for priority/risk, CSV/JSON export, copy-to-clipboard for Jira.
