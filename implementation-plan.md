@@ -59,7 +59,7 @@
 - [ ] Logging & retention policy for documents and generation outputs.
 
 ## 8. Testing Strategy
-- [ ] Unit tests for doc-processing utilities, Gemini client wrapper, schema validators.
+- [x] Unit tests for doc-processing utilities, Gemini client wrapper, schema validators (initial coverage added for ingestion queue helpers, generation schema parsing, and React surfaces; continue expanding breadth).
 - [ ] Integration tests mocking Gemini SDK (file ingestion + generation) to verify API route behavior.
 - [ ] E2E test: upload sample files → expect grounded cases with citations → export artifact.
 - [ ] Performance smoke to measure upload + indexing throughput under concurrent docs.
