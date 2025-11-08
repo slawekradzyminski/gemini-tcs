@@ -10,6 +10,7 @@ export type StreamOptions = {
   presetLabel?: string;
   documents: DocumentContext[];
   fileSearchStoreName: string;
+  traceId: string;
   onTextChunk?: (text: string) => void;
 };
 

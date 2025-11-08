@@ -5,6 +5,7 @@ const serverEnvSchema = z.object({
   GEMINI_FILE_SEARCH_STORE_DISPLAY_NAME: z.string().optional(),
   GEMINI_API_KEY: z.string().optional(),
   UPLOAD_BUCKET: z.string().optional(),
+  LLM_OBSERVABILITY_ENABLED: z.boolean(),
 });
 
 export const serverEnv = serverEnvSchema.parse({
@@ -12,6 +13,7 @@ export const serverEnv = serverEnvSchema.parse({
   GEMINI_FILE_SEARCH_STORE_DISPLAY_NAME: process.env.GEMINI_FILE_SEARCH_STORE_DISPLAY_NAME,
   GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   UPLOAD_BUCKET: process.env.UPLOAD_BUCKET,
+  LLM_OBSERVABILITY_ENABLED: process.env.LLM_OBSERVABILITY_ENABLED !== 'false',
 });
 
 export type ServerEnv = typeof serverEnv;

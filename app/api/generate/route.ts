@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { GenerateRequestSchema } from '@/lib/models/client';
 import { getPromptPresetById } from '@/lib/constants/prompt-presets';
@@ -22,11 +23,12 @@ export async function POST(request: Request) {
   }
 
   const payload = validation.data;
+  const traceId = crypto.randomUUID();
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       const push = (data: Record<string, unknown>) => {
-        controller.enqueue(encoder.encode(`${JSON.stringify(data)}\n`));
+        controller.enqueue(encoder.encode(`${JSON.stringify({ traceId, ...data })}\n`));
       };
 
       try {
@@ -61,6 +63,7 @@ export async function POST(request: Request) {
           presetLabel,
           documents,
           fileSearchStoreName,
+          traceId,
           onTextChunk: (text) => push({ type: 'delta', text }),
         });
 

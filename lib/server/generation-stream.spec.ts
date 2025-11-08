@@ -52,6 +52,7 @@ describe('streamTestCaseGeneration', () => {
       presetLabel: 'Smoke',
       documents: [{ documentName: 'doc/1', originalName: 'spec.pdf' }],
       fileSearchStoreName: 'fileSearchStores/store-1',
+      traceId: 'test-trace-stream',
       onTextChunk: (text) => deltas.push(text),
     });
 
