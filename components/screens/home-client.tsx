@@ -12,6 +12,10 @@ import {
 import { PromptPresetSelect } from '@/components/prompt/prompt-preset-select';
 import { UploadSurface } from '@/components/upload/upload-surface';
 import { ResultsPlaceholder } from '@/components/results/results-placeholder';
+import {
+  FollowUpComposer,
+  type ConversationTurn,
+} from '@/components/follow-up/follow-up-composer';
 
 const DEFAULT_PRESET_ID = PROMPT_PRESETS[0].id;
 
@@ -29,6 +33,7 @@ export function HomeClient() {
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [generationError, setGenerationError] = useState<string | null>(null);
   const [livePreview, setLivePreview] = useState('');
+  const [conversationHistory, setConversationHistory] = useState<ConversationTurn[]>([]);
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const handlePresetChange = (nextPreset: PromptPresetId) => {
@@ -77,9 +82,10 @@ export function HomeClient() {
     []
   );
 
-  const handleGenerate = useCallback(async () => {
+  const handleGenerate = useCallback(async (options?: { instructionOverride?: string }) => {
+    const instructionToUse = options?.instructionOverride ?? instruction;
     const payload = {
-      prompt: { presetId, instruction },
+      prompt: { presetId, instruction: instructionToUse },
       uploads,
     };
     const validation = GenerateRequestSchema.safeParse(payload);
@@ -99,11 +105,17 @@ export function HomeClient() {
     setLivePreview('');
     setIsGenerating(true);
 
+    const collectedCards: TestCaseCard[] = [];
+    let streamErrored = false;
+
     try {
       const response = await fetch('/api/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(validation.data),
+        body: JSON.stringify({
+          ...validation.data,
+          prompt: { ...validation.data.prompt, instruction: instructionToUse },
+        }),
         signal: controller.signal,
       });
 
@@ -137,6 +149,7 @@ export function HomeClient() {
                 if (previous.some((existing) => existing.id === card.id)) {
                   return previous;
                 }
+                collectedCards.push(card);
                 return [...previous, card];
               });
             }
@@ -145,6 +158,7 @@ export function HomeClient() {
             if (typeof event.message === 'string') {
               setGenerationError(event.message);
             }
+            streamErrored = true;
             doneStreaming = true;
             break;
           case 'done':
@@ -194,8 +208,42 @@ export function HomeClient() {
     } finally {
       setIsGenerating(false);
       abortControllerRef.current = null;
+      if (!streamErrored && collectedCards.length > 0) {
+        const citationSet = new Set<string>();
+        collectedCards.forEach((card) => {
+          card.citations?.forEach((citation) => {
+            if (citation) {
+              citationSet.add(citation);
+            }
+          });
+        });
+        const turn: ConversationTurn = {
+          id: typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : `turn-${Date.now()}`,
+          prompt: instructionToUse,
+          createdAt: new Date().toISOString(),
+          citations: Array.from(citationSet),
+        };
+        setConversationHistory((previous) => [...previous, turn]);
+      }
     }
   }, [instruction, presetId, uploads]);
+
+  const handleFollowUpSubmit = useCallback(
+    ({ instruction: followUpInstruction, citations }: { instruction: string; citations: string[] }) => {
+      const trimmed = followUpInstruction.trim();
+      if (trimmed.length === 0) {
+        return;
+      }
+      const citationSuffix =
+        citations.length > 0 ? `\nGround to: ${citations.join(', ')}` : '';
+      const nextInstruction = `${trimmed}${citationSuffix}`;
+      setInstruction(nextInstruction);
+      void handleGenerate({ instructionOverride: nextInstruction });
+    },
+    [handleGenerate]
+  );
 
   useEffect(() => {
     return () => {
@@ -222,7 +270,7 @@ export function HomeClient() {
           </div>
           <button
             type="button"
-            onClick={handleGenerate}
+            onClick={() => handleGenerate()}
             disabled={isGenerating}
             className="h-fit rounded-2xl bg-emerald-400/90 px-6 py-3 text-sm font-semibold text-slate-900 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-60"
           >
@@ -245,6 +293,12 @@ export function HomeClient() {
         statusMessage={statusMessage}
         livePreview={livePreview}
         error={generationError}
+      />
+
+      <FollowUpComposer
+        history={conversationHistory}
+        disabled={isGenerating || uploads.length === 0}
+        onSubmit={handleFollowUpSubmit}
       />
     </div>
   );

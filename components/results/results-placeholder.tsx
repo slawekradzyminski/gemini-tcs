@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo, useState, useId } from 'react';
 import type { TestCaseCard } from '@/lib/models/client';
 import { cn } from '@/lib/utils/cn';
 
@@ -11,6 +12,9 @@ type ResultsPlaceholderProps = {
   error?: string | null;
 };
 
+const PRIORITY_OPTIONS: Array<TestCaseCard['priority']> = ['P0', 'P1', 'P2'];
+const RISK_OPTIONS: Array<TestCaseCard['risk']> = ['Low', 'Medium', 'High'];
+
 export function ResultsPlaceholder({
   isGenerating,
   cards,
@@ -18,11 +22,81 @@ export function ResultsPlaceholder({
   livePreview,
   error,
 }: ResultsPlaceholderProps) {
+  const [priorityFilter, setPriorityFilter] = useState<'all' | TestCaseCard['priority']>('all');
+  const [riskFilter, setRiskFilter] = useState<'all' | TestCaseCard['risk']>('all');
+  const [previewPreference, setPreviewPreference] = useState<'expanded' | 'collapsed' | null>(null);
+  const [clipboardStatus, setClipboardStatus] = useState<'idle' | 'copied' | 'error'>('idle');
+
+  const filteredCards = useMemo(() => {
+    return cards.filter((card) => {
+      const priorityMatch = priorityFilter === 'all' || card.priority === priorityFilter;
+      const riskMatch = riskFilter === 'all' || card.risk === riskFilter;
+      return priorityMatch && riskMatch;
+    });
+  }, [cards, priorityFilter, riskFilter]);
+
+  const previewExpanded = useMemo(() => {
+    if (isGenerating) {
+      return true;
+    }
+    if (cards.length > 0) {
+      if (previewPreference) {
+        return previewPreference === 'expanded';
+      }
+      return false;
+    }
+    if (previewPreference === 'collapsed') {
+      return false;
+    }
+    if (previewPreference === 'expanded') {
+      return true;
+    }
+    return true;
+  }, [isGenerating, previewPreference, cards.length]);
+
   const showEmpty = cards.length === 0;
+
+  const handleExport = (format: 'json' | 'csv') => {
+    if (!filteredCards.length) return;
+    const fileName = format === 'json' ? 'test-cases.json' : 'test-cases.csv';
+    const contents =
+      format === 'json' ? JSON.stringify(filteredCards, null, 2) : buildCsvPayload(filteredCards);
+    const blob = new Blob([contents], {
+      type: format === 'json' ? 'application/json' : 'text/csv;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = fileName;
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleCopyJira = async () => {
+    if (!filteredCards.length || typeof navigator === 'undefined' || !navigator.clipboard) return;
+    const payload = filteredCards
+      .map(
+        (card, index) =>
+          `${index + 1}. ${card.title}\nPriority: ${card.priority} · Risk: ${card.risk}\nSteps:\n- ${card.steps.join(
+            '\n- '
+          )}\nExpected: ${card.expected}\nCitations: ${(card.citations ?? []).join(', ') || 'N/A'}`
+      )
+      .join('\n\n');
+    try {
+      await navigator.clipboard.writeText(payload);
+      setClipboardStatus('copied');
+      setTimeout(() => setClipboardStatus('idle'), 2000);
+    } catch {
+      setClipboardStatus('error');
+      setTimeout(() => setClipboardStatus('idle'), 2000);
+    }
+  };
 
   return (
     <section className="rounded-2xl border border-white/10 bg-slate-900/60 p-6">
-      <div className="flex items-end justify-between">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="text-lg font-semibold text-white">Results</h2>
           <p className="text-sm text-slate-400">
@@ -36,11 +110,55 @@ export function ResultsPlaceholder({
         )}
       </div>
 
-      {statusMessage && (
-        <p className="mt-4 text-xs text-slate-400">{statusMessage}</p>
-      )}
-
+      {statusMessage && <p className="mt-4 text-xs text-slate-400">{statusMessage}</p>}
       {error && <p className="mt-4 text-sm text-rose-300">{error}</p>}
+
+      {!showEmpty && (
+        <div className="mt-6 flex flex-wrap gap-4">
+          <FilterSelect
+            label="Priority filter"
+            value={priorityFilter}
+            onChange={(value) => setPriorityFilter(value as typeof priorityFilter)}
+            options={['all', ...PRIORITY_OPTIONS]}
+          />
+          <FilterSelect
+            label="Risk filter"
+            value={riskFilter}
+            onChange={(value) => setRiskFilter(value as typeof riskFilter)}
+            options={['all', ...RISK_OPTIONS]}
+          />
+          <div className="ml-auto flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => handleExport('csv')}
+              disabled={!filteredCards.length}
+              className="rounded-full border border-white/10 px-3 py-1 text-xs font-semibold text-slate-200 transition hover:border-emerald-300/50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Export CSV
+            </button>
+            <button
+              type="button"
+              onClick={() => handleExport('json')}
+              disabled={!filteredCards.length}
+              className="rounded-full border border-white/10 px-3 py-1 text-xs font-semibold text-slate-200 transition hover:border-emerald-300/50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Export JSON
+            </button>
+            <button
+              type="button"
+              onClick={handleCopyJira}
+              disabled={!filteredCards.length}
+              className="rounded-full border border-emerald-400/50 px-3 py-1 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-400/10 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {clipboardStatus === 'copied'
+                ? 'Copied!'
+                : clipboardStatus === 'error'
+                  ? 'Copy failed'
+                  : 'Copy for Jira'}
+            </button>
+          </div>
+        </div>
+      )}
 
       {showEmpty && (
         <div className="mt-8 rounded-xl border border-dashed border-white/10 p-6 text-center text-sm text-slate-400">
@@ -48,15 +166,49 @@ export function ResultsPlaceholder({
         </div>
       )}
 
-      {livePreview && (
-        <pre className="mt-6 max-h-60 overflow-y-auto rounded-xl border border-white/5 bg-slate-950/70 p-4 text-xs text-slate-300">
-          {livePreview}
-        </pre>
+      {livePreview && previewExpanded && (
+        <div className="mt-6 space-y-3">
+          <div className="flex items-center justify-between text-xs text-slate-400">
+            <span>Live preview (raw Gemini output)</span>
+            {!isGenerating && cards.length > 0 && (
+              <button
+                type="button"
+                className="text-emerald-300 hover:text-emerald-200"
+                onClick={() => setPreviewPreference('collapsed')}
+              >
+                Hide preview
+              </button>
+            )}
+          </div>
+          <pre className="max-h-60 overflow-y-auto rounded-xl border border-white/5 bg-slate-950/70 p-4 text-xs text-slate-300">
+            {livePreview}
+          </pre>
+        </div>
+      )}
+
+      {livePreview && !previewExpanded && (
+        <div className="mt-6 rounded-xl border border-white/10 bg-slate-950/60 p-4 text-xs text-slate-300">
+          <div className="flex items-center justify-between">
+            <p>Live preview hidden once cards streamed in.</p>
+            <button
+              type="button"
+              className="text-emerald-300 hover:text-emerald-100"
+              onClick={() => setPreviewPreference('expanded')}
+            >
+              Show preview
+            </button>
+          </div>
+        </div>
       )}
 
       {!showEmpty && (
         <div className="mt-6 space-y-4">
-          {cards.map((card) => (
+          {filteredCards.length === 0 && (
+            <div className="rounded-xl border border-dashed border-white/10 p-4 text-center text-xs text-slate-400">
+              No cards match the current filters.
+            </div>
+          )}
+          {filteredCards.map((card) => (
             <article
               key={card.id}
               className="rounded-2xl border border-white/10 bg-slate-950/70 p-4"
@@ -78,11 +230,22 @@ export function ResultsPlaceholder({
                 <p className="font-semibold text-slate-300">Expected</p>
                 <p className="text-slate-100">{card.expected}</p>
               </div>
-              {card.citations && card.citations.length > 0 && (
-                <div className="mt-4 text-xs text-slate-400">
-                  Citations: {card.citations.join(', ')}
-                </div>
-              )}
+              <div className="mt-4 text-xs text-slate-400">
+                {card.citations && card.citations.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {card.citations.map((citation, index) => (
+                      <span
+                        key={`${card.id}-citation-${index}-${citation}`}
+                        className="rounded-full border border-emerald-400/40 px-2 py-0.5 text-[11px] text-emerald-200"
+                      >
+                        {citation}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="text-slate-500">No citations returned.</span>
+                )}
+              </div>
             </article>
           ))}
         </div>
@@ -101,12 +264,58 @@ function Tag({ label, tone }: TagProps) {
     <span
       className={cn(
         'rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide',
-        tone === 'priority'
-          ? 'bg-sky-500/10 text-sky-200'
-          : 'bg-amber-500/10 text-amber-200'
+        tone === 'priority' ? 'bg-sky-500/10 text-sky-200' : 'bg-amber-500/10 text-amber-200'
       )}
     >
       {label}
     </span>
   );
+}
+
+type FilterSelectProps = {
+  label: string;
+  value: string;
+  options: string[];
+  onChange: (value: string) => void;
+};
+
+function FilterSelect({ label, value, options, onChange }: FilterSelectProps) {
+  const selectId = useId();
+  return (
+    <label htmlFor={selectId} className="flex flex-col text-xs font-semibold text-slate-400">
+      {label}
+      <select
+        id={selectId}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="mt-1 rounded-xl border border-white/10 bg-slate-950/60 px-3 py-1 text-sm text-white"
+      >
+        {options.map((option) => (
+          <option key={option} value={option}>
+            {option === 'all' ? 'All' : option}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function buildCsvPayload(cards: TestCaseCard[]) {
+  const headers = ['Title', 'Priority', 'Risk', 'Expected', 'Citations', 'Steps'];
+  const rows = cards.map((card) => [
+    escapeCsv(card.title),
+    card.priority,
+    card.risk,
+    escapeCsv(card.expected),
+    escapeCsv(card.citations?.join('; ') ?? ''),
+    escapeCsv(card.steps.join(' | ')),
+  ]);
+  return [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
+}
+
+function escapeCsv(value: string) {
+  if (value.includes(',') || value.includes('"') || value.includes('\n')) {
+    return `"${value.replace(/"/g, '""')}"`;
+  }
+  return value;
 }

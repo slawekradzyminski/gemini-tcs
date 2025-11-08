@@ -11,13 +11,13 @@
 - [ ] Build upload surface:
   - [x] Drag-and-drop multi-file zone with validation (size cap, MIME filter, checksum logging).
   - [x] Prompt editor with presets (“Smoke”, “Regression”, “Negative Paths”).
-  - [ ] Follow-up composer that shows conversation history + citations.
+  - [x] Follow-up composer that shows conversation history + citations.
 - [x] Define typed client-side models (prompt drafts, upload artifacts, streamed test case cards) with Zod validators reused by API routes.
 - [ ] Results view:
   - [x] Streaming response panel with schema-validated cards.
-  - Filters for priority/risk, CSV/JSON export, copy-to-clipboard for Jira.
-  - Indicators for source document citations (per grounding metadata).
-  - [ ] Hide or summarize the verbose live preview once cards have streamed in.
+  - [x] Filters for priority/risk, CSV/JSON export, copy-to-clipboard for Jira.
+  - [x] Indicators for source document citations (per grounding metadata).
+  - [x] Hide or summarize the verbose live preview once cards have streamed in.
 
 ## 3. Document Processing Pipeline
 - [ ] Implement `lib/doc-processing/`:
