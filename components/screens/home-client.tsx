@@ -23,6 +23,8 @@ export function HomeClient() {
   );
   const [uploads, setUploads] = useState<UploadArtifact[]>([]);
   const [cards, setCards] = useState<TestCaseCard[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -39,17 +41,37 @@ export function HomeClient() {
   };
 
   const handleFilesAdded = useCallback(
-    (files: File[]) => {
-      const mapped = files.map<UploadArtifact>((file) => ({
-        id: crypto.randomUUID(),
-        name: file.name,
-        size: file.size,
-        type: file.type,
-        status: 'ready',
-      }));
-      setUploads((previous) => [...previous, ...mapped]);
+    async (files: File[]) => {
+      if (files.length === 0) return;
+      const payload = new FormData();
+      files.forEach((file) => payload.append('files', file));
+
+      setIsUploading(true);
+      setUploadError(null);
+      try {
+        const response = await fetch('/api/uploads', {
+          method: 'POST',
+          body: payload,
+        });
+        const json = (await response.json().catch(() => ({}))) as {
+          uploads?: UploadArtifact[];
+          error?: string;
+        };
+
+        if (!response.ok) {
+          throw new Error(json.error || 'Failed to upload documents.');
+        }
+
+        if (json.uploads) {
+          setUploads((previous) => [...previous, ...json.uploads!]);
+        }
+      } catch (error) {
+        setUploadError(error instanceof Error ? error.message : 'Upload failed.');
+      } finally {
+        setIsUploading(false);
+      }
     },
-    [setUploads]
+    []
   );
 
   const handleGenerate = () => {
@@ -99,7 +121,12 @@ export function HomeClient() {
         {formError && <p className="mt-4 text-sm text-rose-300">{formError}</p>}
       </section>
 
-      <UploadSurface uploads={uploads} onFilesAdded={handleFilesAdded} />
+      <UploadSurface
+        uploads={uploads}
+        onFilesAdded={handleFilesAdded}
+        isUploading={isUploading}
+        error={uploadError}
+      />
 
       <ResultsPlaceholder isGenerating={isPending} cards={cards} />
     </div>

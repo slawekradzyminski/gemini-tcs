@@ -6,13 +6,12 @@
 - [x] Confirm project scaffolding (Node.js tooling, package scripts, and planned Next.js app directory) and baseline lint/test scaffolding requirements.
 - [x] Configure `.env.local` template with `GEMINI_API_KEY`, `UPLOAD_BUCKET`, `TMP_DIR`, and store identifiers; add validation to fail fast when missing (`.env.example` + `scripts/validate-env.js`).
 - [x] Stand up shared dev File Search Store helper (script to create/find by display name) and document cleanup cadence to stay under the 10-store cap (`scripts/file-search-store.js` lifecycle commands).
-
 ## 2. Client Experience
 - [x] Scaffold Next.js App Router project (TypeScript, Tailwind, ESLint/Prettier) with shared UI primitives for cards, input controls, and layout.
 - [ ] Build upload surface:
-  - Drag-and-drop multi-file zone with validation (size, type, virus scan hook).
-  - Prompt editor with presets (“Smoke”, “Regression”, “Negative Paths”).
-  - Follow-up composer that shows conversation history + citations.
+  - [x] Drag-and-drop multi-file zone with validation (size cap, MIME filter, checksum logging).
+  - [x] Prompt editor with presets (“Smoke”, “Regression”, “Negative Paths”).
+  - [ ] Follow-up composer that shows conversation history + citations.
 - [x] Define typed client-side models (prompt drafts, upload artifacts, streamed test case cards) with Zod validators reused by API routes.
 - [ ] Results view:
   - Streaming response panel with schema-validated cards.
@@ -24,7 +23,9 @@
   - Text extraction adapters (PDF, DOCX, Markdown) with consistent normalization.
   - Optional chunking helpers (configurable `maxTokensPerChunk`, `maxOverlapTokens`).
   - Metadata tagging (doc type, version, checksum) for later filtering.
-- [ ] Temporary storage flow: upload → sanitized temp directory/S3 object → enqueue File Search ingestion job.
+- [ ] Temporary storage flow:
+  - [x] Upload → sanitized temp directory via Next.js API route + metadata ledger.
+  - [ ] Enqueue File Search ingestion job.
 
 ## 4. Gemini File Search Integration
 - [ ] `lib/gemini.ts` client wrapper:

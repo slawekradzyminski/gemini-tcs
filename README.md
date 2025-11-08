@@ -206,3 +206,10 @@ The Gemini API File Search tool (see “Gemini API File Search: A Web Developer 
 - `npm run lint` enforces Next.js + ESLint flat-config rules across the repo.
 - Tailwind scans `app/`, `components/`, and `lib/` (see `tailwind.config.js`) so utility classes declared in those folders are safelisted automatically.
 - TypeScript uses `@/` absolute imports via `tsconfig.json` to reference anything under the project root (e.g., `@/lib/models/client`).
+
+### Document Upload API
+- `POST /api/uploads` accepts `multipart/form-data` via the `files` field (up to 5 files per request).
+- Each file is validated (20MB limit + PDF/DOC/DOCX/Markdown/Text MIME filter), hashed, and written to a unique directory within `TMP_DIR/<uploadId>/`.
+- Metadata is persisted alongside the file (`metadata.json`) containing checksum + original name so later processing stages can locate and ingest the content.
+- The API responds with `UploadArtifact` objects (`id`, `name`, `size`, `type`, `status`) which the client stores for later generation requests.
+- Ensure `TMP_DIR` exists and is writable before running `npm run dev`; files are not auto-cleaned yet, so purge periodically during development.
