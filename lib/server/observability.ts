@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serverEnv } from '@/lib/env/server';
 import type { LLMTraceEvent } from '@/types/observability/llm';
+import type { StoreTraceEvent } from '@/types/observability/store';
 
 const LOG_DIR = path.join(process.cwd(), 'llmlogs');
 let logDirReady = false;
@@ -16,14 +17,6 @@ const formatTimestamp = (date: Date) => {
   const seconds = String(date.getSeconds()).padStart(2, '0');
   const milliseconds = String(date.getMilliseconds()).padStart(3, '0');
   return `${year}-${month}-${day}_${hours}-${minutes}-${seconds}-${milliseconds}`;
-};
-
-const ensureLogDir = () => {
-  if (logDirReady) {
-    return;
-  }
-  fs.mkdirSync(LOG_DIR, { recursive: true });
-  logDirReady = true;
 };
 
 const toSerializable = (input: unknown) => {
@@ -43,7 +36,17 @@ const toSerializable = (input: unknown) => {
   return input;
 };
 
-export const recordLLMEvent = (event: LLMTraceEvent) => {
+const ensureLogDir = () => {
+  if (logDirReady) {
+    return;
+  }
+  fs.mkdirSync(LOG_DIR, { recursive: true });
+  logDirReady = true;
+};
+
+const sanitizeTraceId = (value: string) => value.replace(/[^a-zA-Z0-9-_]/g, '_');
+
+const recordTraceEvent = (event: LLMTraceEvent | StoreTraceEvent, label: string) => {
   if (!serverEnv.LLM_OBSERVABILITY_ENABLED) {
     return;
   }
@@ -51,8 +54,7 @@ export const recordLLMEvent = (event: LLMTraceEvent) => {
 
   let filename = traceFilenameMap.get(event.traceId);
   if (!filename) {
-    const now = new Date();
-    filename = `${formatTimestamp(now)}.log`;
+    filename = `${formatTimestamp(new Date())}-${sanitizeTraceId(event.traceId)}.log`;
     traceFilenameMap.set(event.traceId, filename);
   }
 
@@ -62,7 +64,10 @@ export const recordLLMEvent = (event: LLMTraceEvent) => {
     timestamp: new Date().toISOString(),
   };
   const logPath = path.join(LOG_DIR, filename);
-  const formatted = `${JSON.stringify(enriched)}\n`;
-  fs.appendFileSync(logPath, formatted);
-  console.log('[llm-trace]', JSON.stringify(enriched));
+  fs.appendFileSync(logPath, `${JSON.stringify(enriched)}\n`);
+  console.log(`[${label}]`, JSON.stringify(enriched));
 };
+
+export const recordLLMEvent = (event: LLMTraceEvent) => recordTraceEvent(event, 'llm-trace');
+
+export const recordStoreEvent = (event: StoreTraceEvent) => recordTraceEvent(event, 'store-trace');

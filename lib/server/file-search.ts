@@ -8,6 +8,7 @@ import { serverEnv } from '@/lib/env/server';
 import { sleep } from '@/lib/utils/sleep';
 import type { UploadParams } from '@/types/file-search';
 import { FILE_SEARCH_UPLOAD_TIMEOUT_MS, FILE_SEARCH_POLL_INTERVAL_MS } from '@/lib/constants/file-search';
+import { recordStoreEvent } from '@/lib/server/observability';
 
 let client: GoogleGenAI | null = null;
 let cachedStoreName: string | null = null;
@@ -54,7 +55,8 @@ export const getDefaultFileSearchStoreName = async (): Promise<string> => {
 
 export const uploadFileToDefaultStore = async (params: UploadParams) => {
   const storeName = await getDefaultFileSearchStoreName();
-  const documentName = await uploadFileToStore(storeName, params);
+  const traceId = resolveStoreTraceId(params);
+  const documentName = await uploadFileToStore(storeName, params, traceId);
   return {
     documentName,
     fileSearchStoreName: storeName,
@@ -62,20 +64,92 @@ export const uploadFileToDefaultStore = async (params: UploadParams) => {
   };
 };
 
-const uploadFileToStore = async (storeName: string, params: UploadParams): Promise<string> => {
+const uploadFileToStore = async (storeName: string, params: UploadParams, traceId?: string): Promise<string> => {
   const ai = getGeminiClient();
-  const operation = await ai.fileSearchStores.uploadToFileSearchStore({
-    fileSearchStoreName: storeName,
-    file: params.filePath,
-    config: {
-      mimeType: params.mimeType,
-      displayName: params.displayName,
-      customMetadata: toCustomMetadata(params.metadata),
-    },
-  });
+  if (traceId) {
+    recordStoreEvent({
+      type: 'store.upload.started',
+      traceId,
+      payload: {
+        storeName,
+        documentDisplayName: params.displayName,
+        filePath: params.filePath,
+        mimeType: params.mimeType,
+        metadata: params.metadata,
+      },
+    });
+  }
 
-  const documentName = await waitForUploadOperation(operation);
-  await waitForDocumentActive(documentName);
+  let documentName: string;
+  try {
+    const operation = await ai.fileSearchStores.uploadToFileSearchStore({
+      fileSearchStoreName: storeName,
+      file: params.filePath,
+      config: {
+        mimeType: params.mimeType,
+        displayName: params.displayName,
+        customMetadata: toCustomMetadata(params.metadata),
+      },
+    });
+    documentName = await waitForUploadOperation(operation);
+    if (traceId) {
+      recordStoreEvent({
+        type: 'store.upload.completed',
+        traceId,
+        payload: {
+          storeName,
+          documentDisplayName: params.displayName,
+          documentName,
+        },
+      });
+    }
+  } catch (error) {
+    if (traceId) {
+      recordStoreEvent({
+        type: 'store.upload.failed',
+        traceId,
+        payload: {
+          storeName,
+          documentDisplayName: params.displayName,
+          stage: 'upload',
+          message: error instanceof Error ? error.message : 'File Search upload failed.',
+        },
+      });
+    }
+    throw error;
+  }
+
+  try {
+    await waitForDocumentActive(documentName);
+  } catch (error) {
+    if (traceId) {
+      recordStoreEvent({
+        type: 'store.document.failed',
+        traceId,
+        payload: {
+          storeName,
+          documentDisplayName: params.displayName,
+          documentName,
+          stage: 'activation',
+          message: error instanceof Error ? error.message : 'File Search document activation failed.',
+        },
+      });
+    }
+    throw error;
+  }
+
+  if (traceId) {
+    recordStoreEvent({
+      type: 'store.document.ready',
+      traceId,
+      payload: {
+        storeName,
+        documentDisplayName: params.displayName,
+        documentName,
+      },
+    });
+  }
+
   return documentName;
 };
 
@@ -133,3 +207,14 @@ const toCustomMetadata = (metadata?: Record<string, string | number>): CustomMet
     return { key, stringValue: String(value) } satisfies CustomMetadata;
   });
 }
+
+const resolveStoreTraceId = (params: UploadParams) => {
+  if (params.traceId) {
+    return params.traceId;
+  }
+  const metadataTrace = params.metadata?.trace_id;
+  if (metadataTrace != null) {
+    return String(metadataTrace);
+  }
+  return undefined;
+};

@@ -208,12 +208,12 @@ export const buildPrompt = (options: StreamOptions) => {
 Instruction: ${options.instruction}
 ${summaryInstruction}
 ${missingInfoInstruction}
-Next, list 3-6 ordered test objectives that explain the QA strategy (why each test area matters) before enumerating detailed cases.
+Next, list ordered test objectives that explain the QA strategy (why each test area matters) before enumerating detailed cases.
 ${scenarioInstruction}
 ${citationGuardrail}
 ${documentSection}
 
-Return cards grounded in ${hasDocuments ? 'the cited documents' : 'the prompt'}. Each card must describe:
+Return cards grounded in ${hasDocuments ? 'the cited documents' : 'the prompt'}. Decide the number of cards to return based on the complexity of the feature and the number of requirements. For complex features, return more cards. Aim to bring value for the user. Each card must describe:
 - title
 - priority (P0/P1/P2)
 - risk (Low/Medium/High)

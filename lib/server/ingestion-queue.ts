@@ -144,6 +144,7 @@ async function ingestUpload(job: PersistedQueueJob) {
       documentName: result.documentName,
       documentDisplayName: result.documentDisplayName,
       fileSearchStoreName: result.fileSearchStoreName,
+      metadata: prepared.metadata,
       error: undefined,
       attempts: job.attempts,
       lastSuccessAt: new Date().toISOString(),

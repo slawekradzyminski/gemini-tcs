@@ -8,6 +8,7 @@ import {
 } from '@/lib/server/generation';
 import { waitForIngestionReady } from '@/lib/server/uploads';
 import type { DocumentContext } from '@/types/generation';
+import { recordStoreEvent } from '@/lib/server/observability';
 
 const encoder = new TextEncoder();
 
@@ -57,6 +58,26 @@ export async function POST(request: Request) {
 
           [fileSearchStoreName] = Array.from(storeNames);
           documents = summarizeUploadsForPrompt(ledgers);
+
+          recordStoreEvent({
+            type: 'store.documents.selected',
+            traceId,
+            payload: {
+              fileSearchStoreName,
+              documents: ledgers.map((ledger) => {
+                const documentName = ledger.ingestion.documentName;
+                if (!documentName) {
+                  throw new Error(`Upload ${ledger.uploadId} is missing a File Search document reference.`);
+                }
+                return {
+                  uploadId: ledger.uploadId,
+                  originalName: ledger.originalName,
+                  documentName,
+                  metadata: ledger.ingestion.metadata,
+                };
+              }),
+            },
+          });
         } else {
           push({ type: 'status', message: 'Generating directly from your prompt…' });
         }

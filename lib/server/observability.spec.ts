@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import type { LLMTraceEvent } from '@/types/observability/llm';
+import type { StoreTraceEvent } from '@/types/observability/store';
 
 const buildEvent = (traceId: string): LLMTraceEvent => ({
   type: 'request.started',
@@ -21,6 +22,18 @@ const buildEvent = (traceId: string): LLMTraceEvent => ({
       thinkingBudget: 64,
       topK: 4,
     },
+  },
+});
+
+const buildStoreEvent = (traceId: string): StoreTraceEvent => ({
+  type: 'store.upload.started',
+  traceId,
+  payload: {
+    storeName: 'fileSearchStores/store-1',
+    documentDisplayName: 'Spec',
+    filePath: '/tmp/spec.txt',
+    mimeType: 'text/plain',
+    metadata: { chunk_count: 4 },
   },
 });
 
@@ -64,7 +77,7 @@ describe('recordLLMEvent', () => {
     const files = await fsPromises.readdir(logDir);
     expect(files).toHaveLength(1);
     const logFile = files[0];
-    expect(logFile).toMatch(/^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-\d{3}\.log$/);
+    expect(logFile).toMatch(/^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-\d{3}-trace-enabled\.log$/);
     const logPath = path.join(logDir, logFile);
     const contents = await fsPromises.readFile(logPath, 'utf8');
     expect(contents).toContain('"type":"request.started"');
@@ -95,7 +108,7 @@ describe('recordLLMEvent', () => {
     const files = await fsPromises.readdir(logDir);
     expect(files).toHaveLength(1); // Only one file for the trace
     const logFile = files[0];
-    expect(logFile).toMatch(/^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-\d{3}\.log$/);
+    expect(logFile).toMatch(/^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-\d{3}-trace-grouped\.log$/);
 
     const logPath = path.join(logDir, logFile);
     const contents = await fsPromises.readFile(logPath, 'utf8');
@@ -129,10 +142,68 @@ describe('recordLLMEvent', () => {
     const logDir = path.join(tmpDir, 'llmlogs');
     const files = await fsPromises.readdir(logDir);
     expect(files).toHaveLength(2); // Two separate files
+    expect(files.some(file => file.endsWith('-trace-1.log'))).toBe(true);
+    expect(files.some(file => file.endsWith('-trace-2.log'))).toBe(true);
+  });
+});
 
-    // Both files should have timestamp names
-    files.forEach(file => {
-      expect(file).toMatch(/^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-\d{3}\.log$/);
-    });
+describe('recordStoreEvent', () => {
+  let originalCwd: string;
+  let tmpDir: string;
+  let consoleSpy: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(async () => {
+    originalCwd = process.cwd();
+    tmpDir = await fsPromises.mkdtemp(path.join(os.tmpdir(), 'storelog-spec-'));
+    process.chdir(tmpDir);
+    consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+  });
+
+  afterEach(async () => {
+    process.chdir(originalCwd);
+    await fsPromises.rm(tmpDir, { recursive: true, force: true });
+    consoleSpy.mockRestore();
+    vi.resetModules();
+    process.env.LLM_OBSERVABILITY_ENABLED = 'false';
+  });
+
+  it('writes store events when enabled', async () => {
+    process.env.LLM_OBSERVABILITY_ENABLED = 'true';
+    vi.resetModules();
+    const { recordStoreEvent } = await import('@/lib/server/observability');
+    const traceId = 'store-trace-1';
+    recordStoreEvent(buildStoreEvent(traceId));
+    const logDir = path.join(tmpDir, 'llmlogs');
+    const files = await fsPromises.readdir(logDir);
+    expect(files).toHaveLength(1);
+    const contents = await fsPromises.readFile(path.join(logDir, files[0]), 'utf8');
+    expect(contents).toContain('"type":"store.upload.started"');
+    expect(consoleSpy).toHaveBeenCalledWith('[store-trace]', expect.any(String));
+  });
+
+  it('does nothing when observability is disabled', async () => {
+    process.env.LLM_OBSERVABILITY_ENABLED = 'false';
+    vi.resetModules();
+    const { recordStoreEvent } = await import('@/lib/server/observability');
+    recordStoreEvent(buildStoreEvent('store-disabled'));
+    const logDir = path.join(tmpDir, 'llmlogs');
+    const exists = fs.existsSync(logDir);
+    expect(exists).toBe(false);
+    expect(consoleSpy).not.toHaveBeenCalled();
+  });
+
+  it('coalesces store and llm events into the same session log', async () => {
+    process.env.LLM_OBSERVABILITY_ENABLED = 'true';
+    vi.resetModules();
+    const { recordStoreEvent, recordLLMEvent } = await import('@/lib/server/observability');
+    const traceId = 'shared-trace';
+    recordStoreEvent(buildStoreEvent(traceId));
+    recordLLMEvent(buildEvent(traceId));
+    const logDir = path.join(tmpDir, 'llmlogs');
+    const files = await fsPromises.readdir(logDir);
+    expect(files).toHaveLength(1);
+    const contents = await fsPromises.readFile(path.join(logDir, files[0]), 'utf8');
+    expect(contents).toContain('"type":"store.upload.started"');
+    expect(contents).toContain('"type":"request.started"');
   });
 });

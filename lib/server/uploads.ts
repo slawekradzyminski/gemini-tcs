@@ -43,6 +43,7 @@ export type UploadLedger = {
     documentDisplayName?: string;
     fileSearchStoreName?: string;
     error?: string;
+    metadata?: Record<string, string | number>;
   };
 };
 

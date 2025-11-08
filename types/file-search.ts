@@ -3,4 +3,5 @@ export type UploadParams = {
   mimeType: string;
   displayName: string;
   metadata?: Record<string, string | number>;
+  traceId?: string;
 };
