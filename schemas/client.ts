@@ -1,13 +1,4 @@
 import { z } from 'zod';
-import type { PromptPresetId } from '@/lib/constants/prompt-presets';
-import { PROMPT_PRESETS } from '@/lib/constants/prompt-presets';
-
-const presetIds = new Set(PROMPT_PRESETS.map((preset) => preset.id));
-const promptPresetIdSchema = z
-  .string()
-  .refine((value): value is PromptPresetId => presetIds.has(value as PromptPresetId), {
-    message: 'Unsupported prompt preset selected',
-  });
 
 const uploadStatuses = ['pending', 'processing', 'ready', 'error'] as const;
 
@@ -21,8 +12,7 @@ export const UploadArtifactSchema = z.object({
 });
 
 export const PromptDraftSchema = z.object({
-  presetId: promptPresetIdSchema.optional(),
-  instruction: z.string().min(1, 'Provide a prompt or choose a preset.'),
+  instruction: z.string().min(1, 'Provide a prompt for Gemini.'),
   followUpQuestions: z.array(z.string().min(1)).optional(),
 });
 

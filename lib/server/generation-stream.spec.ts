@@ -49,7 +49,6 @@ describe('streamTestCaseGeneration', () => {
     const deltas: string[] = [];
     const result = await streamTestCaseGeneration({
       instruction: 'Generate tests',
-      presetLabel: 'Smoke',
       documents: [{ documentName: 'doc/1', originalName: 'spec.pdf' }],
       fileSearchStoreName: 'fileSearchStores/store-1',
       traceId: 'test-trace-stream',

@@ -10,7 +10,7 @@
 - [x] Scaffold Next.js App Router project (TypeScript, Tailwind, ESLint/Prettier) with shared UI primitives for cards, input controls, and layout.
 - [ ] Build upload surface:
   - [x] Drag-and-drop multi-file zone with validation (size cap, MIME filter, checksum logging).
-  - [x] Prompt editor with presets (“Smoke”, “Regression”, “Negative Paths”).
+  - [x] Prompt editor with guided default text plus fully freeform entry (presets removed).
   - [x] Follow-up composer that shows conversation history + citations.
 - [x] Define typed client-side models (prompt drafts, upload artifacts, streamed test case cards) with Zod validators reused by API routes.
 - [ ] Results view:

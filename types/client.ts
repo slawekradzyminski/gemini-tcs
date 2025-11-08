@@ -1,5 +1,3 @@
-import type { PromptPresetId } from '@/lib/constants/prompt-presets';
-
 export type UploadArtifactStatus = 'pending' | 'processing' | 'ready' | 'error';
 
 export type UploadArtifact = {
@@ -12,7 +10,6 @@ export type UploadArtifact = {
 };
 
 export type PromptDraft = {
-  presetId?: PromptPresetId;
   instruction: string;
   followUpQuestions?: string[];
 };

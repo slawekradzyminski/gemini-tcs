@@ -2,14 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
-import { PROMPT_PRESETS, getPromptPresetById } from '@/lib/constants/prompt-presets';
 import {
   GenerateRequestSchema,
-  type PromptPresetId,
   type TestCaseCard,
   type UploadArtifact,
 } from '@/lib/models/client';
-import { PromptPresetSelect } from '@/components/prompt/prompt-preset-select';
 import { UploadSurface } from '@/components/upload/upload-surface';
 import { ResultsPlaceholder } from '@/components/results/results-placeholder';
 import {
@@ -17,13 +14,14 @@ import {
   type ConversationTurn,
 } from '@/components/follow-up/follow-up-composer';
 
-const DEFAULT_PRESET_ID = PROMPT_PRESETS[0].id;
+const DEFAULT_PROMPT = `Generate every high-impact smoke, regression, and negative (wrong input, illegal actions, insufficient permissions, etc.) QA test case you believe matters for the uploaded documents based on the features to test details below. Call out any gaps the documentation might have.
+
+Features to test details:
+  -
+  -`;
 
 export function HomeClient() {
-  const [presetId, setPresetId] = useState(DEFAULT_PRESET_ID);
-  const [instruction, setInstruction] = useState(
-    getPromptPresetById(DEFAULT_PRESET_ID)?.defaultInstruction ?? ''
-  );
+  const [instruction, setInstruction] = useState(DEFAULT_PROMPT);
   const [uploads, setUploads] = useState<UploadArtifact[]>([]);
   const [cards, setCards] = useState<TestCaseCard[]>([]);
   const [isUploading, setIsUploading] = useState(false);
@@ -35,14 +33,6 @@ export function HomeClient() {
   const [livePreview, setLivePreview] = useState('');
   const [conversationHistory, setConversationHistory] = useState<ConversationTurn[]>([]);
   const abortControllerRef = useRef<AbortController | null>(null);
-
-  const handlePresetChange = (nextPreset: PromptPresetId) => {
-    setPresetId(nextPreset);
-    const preset = getPromptPresetById(nextPreset);
-    if (preset) {
-      setInstruction((prev) => (prev.trim().length === 0 ? preset.defaultInstruction : prev));
-    }
-  };
 
   const handleInstructionChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
     setInstruction(event.target.value);
@@ -85,7 +75,7 @@ export function HomeClient() {
   const handleGenerate = useCallback(async (options?: { instructionOverride?: string }) => {
     const instructionToUse = options?.instructionOverride ?? instruction;
     const payload = {
-      prompt: { presetId, instruction: instructionToUse },
+      prompt: { instruction: instructionToUse },
       uploads,
     };
     const validation = GenerateRequestSchema.safeParse(payload);
@@ -228,7 +218,7 @@ export function HomeClient() {
         setConversationHistory((previous) => [...previous, turn]);
       }
     }
-  }, [instruction, presetId, uploads]);
+  }, [instruction, uploads]);
 
   const handleFollowUpSubmit = useCallback(
     ({ instruction: followUpInstruction, citations }: { instruction: string; citations: string[] }) => {
@@ -256,15 +246,14 @@ export function HomeClient() {
       <section className="rounded-2xl border border-white/10 bg-slate-900/60 p-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-end">
           <div className="flex-1 space-y-4">
-            <PromptPresetSelect value={presetId} onChange={handlePresetChange} />
             <label className="flex flex-col gap-2 text-sm text-slate-300">
               Prompt
               <textarea
                 value={instruction}
                 placeholder="Describe what you want Gemini to generate…"
                 onChange={handleInstructionChange}
-                rows={5}
-                className="w-full rounded-2xl border border-white/10 bg-slate-950/60 px-4 py-3 text-base text-white outline-none focus:ring-2 focus:ring-emerald-400/40"
+                rows={12}
+                className="w-full min-h-[260px] rounded-2xl border border-white/10 bg-slate-950/60 px-4 py-3 text-base text-white outline-none focus:ring-2 focus:ring-emerald-400/40"
               />
             </label>
           </div>

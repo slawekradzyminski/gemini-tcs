@@ -222,6 +222,6 @@ The Gemini API File Search tool (see “Gemini API File Search: A Web Developer 
 - `metadata.json` is the source of truth for creation/ingestion timestamps. If metadata is missing, the script falls back to filesystem `mtime`.
 
 ### Test Case Generation API
-- `POST /api/generate` accepts `{ prompt: { presetId?: string, instruction: string }, uploads: UploadArtifact[] }` and streams [NDJSON](https://ndjson.org/) events back to the browser.
+- `POST /api/generate` accepts `{ prompt: { instruction: string }, uploads: UploadArtifact[] }` and streams [NDJSON](https://ndjson.org/) events back to the browser.
 - Event types include `status` (friendly updates), `delta` (raw Gemini JSON streaming chunks), `card` (validated `TestCaseCard` payloads), `error`, and `done`.
 - The route waits for every referenced upload to finish File Search ingestion (polling `metadata.json`) before calling Gemini with a typed `responseSchema`. Failures propagate as `error` events so the UI can surface them inline.

@@ -1,7 +1,6 @@
 import crypto from 'node:crypto';
 import type { TestCaseCard } from '@/types/client';
 import type { DocumentContext, StreamOptions, StreamResult } from '@/types/generation';
-import { TestCaseCardSchema } from '@/schemas/client';
 import { ModelResponseSchema } from '@/schemas/generation';
 import { MODEL_NAME, RESPONSE_SCHEMA, SYSTEM_INSTRUCTION, RESPONSE_SCHEMA_PROMPT } from '@/lib/constants/generation';
 import { extractTextFromChunk, coerceJson } from '@/lib/utils/gemini';
@@ -12,7 +11,7 @@ import type { GenerateContentResponseUsageMetadata } from '@google/genai';
 
 const MAX_OUTPUT_TOKENS = 4096;
 
-export async function streamTestCaseGeneration(options: StreamOptions) {
+export async function streamTestCaseGeneration(options: StreamOptions): Promise<StreamResult> {
   const ai = getGeminiClient();
   const prompt = buildPrompt(options);
   const topK = Math.min(12, Math.max(4, options.documents.length * 3));
@@ -27,7 +26,6 @@ export async function streamTestCaseGeneration(options: StreamOptions) {
       prompt,
       instruction: options.instruction,
       systemInstruction: SYSTEM_INSTRUCTION,
-      presetLabel: options.presetLabel,
       documents: options.documents,
       fileSearchStoreName: options.fileSearchStoreName,
       options: {
@@ -165,10 +163,9 @@ export const buildDocumentSummary = (documents: DocumentContext[]) => {
 
 const buildPrompt = (options: StreamOptions) => {
   const summary = buildDocumentSummary(options.documents);
-  const preset = options.presetLabel ? `Preset guidance: ${options.presetLabel}.` : '';
   return `Generate structured QA test cases from the following instruction.
 Instruction: ${options.instruction}
-${preset}
+Consider which smoke, regression, and negative scenarios matter most based on the uploaded docs, and fill any obvious gaps even if the instruction is brief.
 Uploaded documents (reference them in citations):\n${summary}
 
 Return between 5 and 8 cards grounded in the cited documents. Each card must describe:

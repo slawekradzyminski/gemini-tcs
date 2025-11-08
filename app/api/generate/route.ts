@@ -1,7 +1,6 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { GenerateRequestSchema } from '@/lib/models/client';
-import { getPromptPresetById } from '@/lib/constants/prompt-presets';
 import {
   parseCardsFromResponse,
   streamTestCaseGeneration,
@@ -53,14 +52,9 @@ export async function POST(request: Request) {
 
         const [fileSearchStoreName] = Array.from(storeNames);
         const documents = summarizeUploadsForPrompt(ledgers);
-        const presetLabel = payload.prompt.presetId
-          ? getPromptPresetById(payload.prompt.presetId)?.label
-          : undefined;
-
         push({ type: 'status', message: 'Calling Gemini…' });
         const result = await streamTestCaseGeneration({
           instruction: payload.prompt.instruction,
-          presetLabel,
           documents,
           fileSearchStoreName,
           traceId,

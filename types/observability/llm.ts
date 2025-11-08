@@ -6,7 +6,6 @@ export type LLMTraceRequestPayload = {
   prompt: string;
   instruction: string;
   systemInstruction: string;
-  presetLabel?: string;
   documents: DocumentContext[];
   fileSearchStoreName: string;
   options: {

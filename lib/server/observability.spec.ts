@@ -13,7 +13,6 @@ const buildEvent = (traceId: string): LLMTraceEvent => ({
     prompt: 'Prompt body',
     instruction: 'Do something',
     systemInstruction: 'Follow rules',
-    presetLabel: 'Smoke',
     documents: [],
     fileSearchStoreName: 'fileSearchStores/test',
     options: {

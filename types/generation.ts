@@ -7,7 +7,6 @@ export type DocumentContext = {
 
 export type StreamOptions = {
   instruction: string;
-  presetLabel?: string;
   documents: DocumentContext[];
   fileSearchStoreName: string;
   traceId: string;
