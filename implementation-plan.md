@@ -1,0 +1,66 @@
+# Gemini Test Case Generator – Implementation Plan
+
+> Status: Draft (awaiting review)
+
+## 1. Foundation & Environment
+- [ ] Confirm project scaffolding (Next.js app directory, TypeScript, pnpm) and baseline lint/test tooling.
+- [ ] Configure `.env.local` template with `GEMINI_API_KEY`, `UPLOAD_BUCKET`, `TMP_DIR`, and any store identifiers; add validation to fail fast when missing.
+- [ ] Stand up shared dev File Search Store (script to create/find by display name) and document cleanup cadence to stay under the 10-store cap.
+
+## 2. Client Experience
+- [ ] Build upload surface:
+  - Drag-and-drop multi-file zone with validation (size, type, virus scan hook).
+  - Prompt editor with presets (“Smoke”, “Regression”, “Negative Paths”).
+  - Follow-up composer that shows conversation history + citations.
+- [ ] Results view:
+  - Streaming response panel with schema-validated cards.
+  - Filters for priority/risk, CSV/JSON export, copy-to-clipboard for Jira.
+  - Indicators for source document citations (per grounding metadata).
+
+## 3. Document Processing Pipeline
+- [ ] Implement `lib/doc-processing/`:
+  - Text extraction adapters (PDF, DOCX, Markdown) with consistent normalization.
+  - Optional chunking helpers (configurable `maxTokensPerChunk`, `maxOverlapTokens`).
+  - Metadata tagging (doc type, version, checksum) for later filtering.
+- [ ] Temporary storage flow: upload → sanitized temp directory/S3 object → enqueue File Search ingestion job.
+
+## 4. Gemini File Search Integration
+- [ ] `lib/gemini.ts` client wrapper:
+  - Helpers for `fileSearchStores.create`, `list`, `uploadToFileSearchStore`, `documents.list`, `documents.delete`, `delete`.
+  - Polling abstraction for long-running upload/index operations.
+- [ ] Store lifecycle service:
+  - Idempotent “create or find by displayName”.
+  - TTL cleanup job (script under `scripts/`) to stay within quota.
+- [ ] Document maintenance utilities for delete/update workflows.
+
+## 5. Test Case Generation Service
+- [ ] API route (e.g., `app/api/generate/route.ts`) that:
+  - Validates request payload (prompt, file references, optional metadata filters).
+  - Ensures files are ingested and ready before calling Gemini.
+  - Calls `gemini-2.5-flash-preview-05-20` with `fileSearch` tool configuration, metadata filters, and `thinkingConfig`.
+  - Streams response chunks to the client, enforcing schema validation and JSON card assembly.
+- [ ] Follow-up orchestration:
+  - Persist short conversation transcript + store metadata.
+  - Rebuild prompts with previous turns, thinking budget, and metadata filters (e.g., `doc_type="manual"`).
+
+## 6. Observability & Controls
+- [ ] Capture usage metrics: prompt/response token counts, thinking tokens, cached tokens, File Search operations, latency percentiles.
+- [ ] Alerting/limits: circuit breakers on store size, upload concurrency, and per-session spending.
+- [ ] Admin dashboard or log events for auditing (who uploaded which doc, which store, when generation ran).
+
+## 7. Security & Compliance
+- [ ] Harden upload path (malware scan hook, MIME validation, redaction helpers).
+- [ ] Encrypt temp storage + enforce IAM on File Search store access.
+- [ ] Implement auth/session layer (basic token/NextAuth now; document path to SSO later).
+- [ ] Logging & retention policy for documents and generation outputs.
+
+## 8. Testing Strategy
+- [ ] Unit tests for doc-processing utilities, Gemini client wrapper, schema validators.
+- [ ] Integration tests mocking Gemini SDK (file ingestion + generation) to verify API route behavior.
+- [ ] E2E test: upload sample files → expect grounded cases with citations → export artifact.
+- [ ] Performance smoke to measure upload + indexing throughput under concurrent docs.
+
+## 9. Documentation & Launch Prep
+- [ ] Update README sections as code solidifies (env setup, File Search procedures, pricing reminders).
+- [ ] Author runbooks: store maintenance, quota cleanup, rotating API keys.
+- [ ] Prepare demo script highlighting: upload, generation, follow-up question, export.
