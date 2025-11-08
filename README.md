@@ -176,3 +176,33 @@ The Gemini API File Search tool (see “Gemini API File Search: A Web Developer 
 - Product flow: Upload files → Gemini indexes them via File Search → the orchestrator runs grounded generation that returns schema-conformant test cases with traceability to each source doc → the UI streams results, allows follow-up questions, and supports exports (JSON/CSV, Jira-ready text).
 - Follow-up prompts keep a rolling transcript plus store metadata so testers can ask for negative tests, regression scopes, or edge-case coverage without re-uploading documents. Implicit caching plus metadata filters (e.g., `doc_type="manual"`) make these iterations cheap and targeted.
 - Upcoming focus: finalize the Next.js scaffolding, land the document processing + ingestion path, implement the File Search-backed generation service, and add analytics/guardrails so we can observe how teams use the conversational workflow.
+
+## Local Development
+
+### Prerequisites
+- Node.js 20+
+- npm 10+ (ships with recent Node releases)
+
+### Install & Run
+1. Copy the environment template and fill in secrets:
+   ```bash
+   cp .env.example .env.local
+   ```
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+3. Validate required env values any time with:
+   ```bash
+   npm run validate:env
+   ```
+4. Launch the Next.js App Router dev server:
+   ```bash
+   npm run dev
+   ```
+   This serves the client experience from `app/` and hot-reloads React/Tailwind changes.
+
+### Tooling
+- `npm run lint` enforces Next.js + ESLint flat-config rules across the repo.
+- Tailwind scans `app/`, `components/`, and `lib/` (see `tailwind.config.js`) so utility classes declared in those folders are safelisted automatically.
+- TypeScript uses `@/` absolute imports via `tsconfig.json` to reference anything under the project root (e.g., `@/lib/models/client`).
