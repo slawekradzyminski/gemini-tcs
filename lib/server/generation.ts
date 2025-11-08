@@ -14,9 +14,17 @@ const MAX_OUTPUT_TOKENS = 4096;
 export async function streamTestCaseGeneration(options: StreamOptions): Promise<StreamResult> {
   const ai = getGeminiClient();
   const prompt = buildPrompt(options);
-  const topK = Math.min(12, Math.max(4, options.documents.length * 3));
+  const hasFileSearchStore = Boolean(options.fileSearchStoreName);
+  const docMultiplier = options.documents.length > 0 ? options.documents.length * 3 : 4;
+  const topK = Math.min(12, Math.max(4, docMultiplier));
   const temperature = 0.35;
   const thinkingBudget = 768;
+  const llmOptions = {
+    temperature,
+    maxOutputTokens: MAX_OUTPUT_TOKENS,
+    thinkingBudget,
+    ...(hasFileSearchStore ? { topK } : {}),
+  } as const;
 
   recordLLMEvent({
     type: 'request.started',
@@ -28,12 +36,7 @@ export async function streamTestCaseGeneration(options: StreamOptions): Promise<
       systemInstruction: SYSTEM_INSTRUCTION,
       documents: options.documents,
       fileSearchStoreName: options.fileSearchStoreName,
-      options: {
-        temperature,
-        maxOutputTokens: MAX_OUTPUT_TOKENS,
-        thinkingBudget,
-        topK,
-      },
+      options: llmOptions,
     },
   });
 
@@ -47,22 +50,9 @@ export async function streamTestCaseGeneration(options: StreamOptions): Promise<
   let response;
 
   try {
-    response = await ai.models.generateContentStream({
+    const generationRequest: Parameters<typeof ai.models.generateContentStream>[0] = {
       model: MODEL_NAME,
       contents,
-      tools: [
-        {
-          fileSearch: {
-            fileSearchStoreNames: [options.fileSearchStoreName],
-            topK,
-          },
-        },
-      ],
-      toolConfig: {
-        retrievalConfig: {
-          languageCode: 'en',
-        },
-      },
       config: {
         responseMimeType: 'application/json',
         responseSchema: RESPONSE_SCHEMA,
@@ -77,7 +67,25 @@ export async function streamTestCaseGeneration(options: StreamOptions): Promise<
           parts: [{ text: SYSTEM_INSTRUCTION }],
         },
       },
-    });
+    };
+
+    if (hasFileSearchStore && options.fileSearchStoreName) {
+      generationRequest.tools = [
+        {
+          fileSearch: {
+            fileSearchStoreNames: [options.fileSearchStoreName],
+            topK,
+          },
+        },
+      ];
+      generationRequest.toolConfig = {
+        retrievalConfig: {
+          languageCode: 'en',
+        },
+      };
+    }
+
+    response = await ai.models.generateContentStream(generationRequest);
   } catch (error) {
     recordLLMEvent({
       type: 'response.failed',
@@ -174,21 +182,36 @@ export const buildDocumentSummary = (documents: DocumentContext[]) => {
 }
 
 const buildPrompt = (options: StreamOptions) => {
-  const summary = buildDocumentSummary(options.documents);
+  const hasDocuments = options.documents.length > 0;
+  const documentSummary = hasDocuments ? buildDocumentSummary(options.documents) : null;
+  const summaryInstruction = hasDocuments
+    ? 'First, craft a concise feature summary (<= 120 words) grounded strictly in the uploaded documents.'
+    : 'First, craft a concise feature summary (<= 120 words) grounded strictly in the user instruction.';
+  const scenarioInstruction = hasDocuments
+    ? 'Consider which smoke, regression, and negative scenarios matter most based on the prompt and uploaded docs. Fill any obvious gaps even if the instruction is brief.'
+    : 'Consider which smoke, regression, and negative scenarios matter most based solely on the prompt.';
+  const documentSection = hasDocuments
+    ? `Uploaded documents (reference them in citations):\n${documentSummary}`
+    : 'No supporting documents were uploaded. Infer every detail from the prompt text and explicitly cite the prompt as the source.';
+  const expectedReference = hasDocuments ? 'the docs' : 'the prompt';
+  const citationsReference = hasDocuments
+    ? 'docs by file name or page number.'
+    : 'the prompt text (e.g., "Prompt: Feature overview").';
+
   return `Generate structured QA test cases from the following instruction.
 Instruction: ${options.instruction}
-First, craft a concise feature summary (<= 120 words) grounded strictly in the uploaded documents.
+${summaryInstruction}
 Next, list 3-6 ordered test objectives that explain the QA strategy (why each test area matters) before enumerating detailed cases.
-Consider which smoke, regression, and negative scenarios matter most based on the uploaded docs, and fill any obvious gaps even if the instruction is brief.
-Uploaded documents (reference them in citations):\n${summary}
+${scenarioInstruction}
+${documentSection}
 
-Return between 5 and 8 cards grounded in the cited documents. Each card must describe:
+Return cards grounded in ${hasDocuments ? 'the cited documents' : 'the prompt'}. Each card must describe:
 - title
 - priority (P0/P1/P2)
 - risk (Low/Medium/High)
 - specific ordered steps
-- expected result referencing the docs
-- citations array referencing docs by file name or page number.
+- expected result referencing ${expectedReference}
+- citations array referencing ${citationsReference}
 
 Respond ONLY with minified JSON that validates against this schema. Do not include prose, markdown, or explanations outside the JSON payload:
 ${RESPONSE_SCHEMA_PROMPT}`;

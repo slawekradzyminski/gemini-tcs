@@ -34,7 +34,6 @@ export const GenerateRequestSchema = z.object({
     status: true,
   })
     .array()
-    .min(1, 'Attach at least one document to ground the response.')
     .refine(
       (items) => items.every((item) => item.status === 'ready'),
       'Only ready uploads can be used for generation.'

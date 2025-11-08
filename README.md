@@ -16,8 +16,8 @@ AI-assisted web experience for deriving structured test cases from product docum
 | **Gemini File Search & Models** | File Search automatically indexes documents (storage + query-time embeddings are free; indexing costs $0.15 per 1M tokens per the pricing guide) and feeds context into `gemini-2.5-flash` (1,048,576-token context, 65,536-token output, thinking budgets). |
 
 ### Request Flow
-1. User enters prompt + uploads documents in the browser.
-2. Client sends payload to backend; files stored securely (temporary bucket or encrypted disk).
+1. User enters a prompt and optionally uploads documents in the browser.
+2. Client sends the payload to the backend; if files were provided they are stored securely (temporary bucket or encrypted disk).
 3. Backend cleans the uploads (text extraction, dedup, optional chunking), ensures a File Search Store exists (creates one with `fileSearchStores.create` when needed), and batches file ingestion via `uploadToFileSearchStore` so indexing completes before generation.
 4. On "Generate Test Cases", backend crafts a structured prompt (formatting guidelines, priority levels, etc.) and calls `gemini-2.5-flash` with a `fileSearch` tool config that points to the store (plus optional metadata filters).
 5. Gemini response is normalized into a typed schema (e.g., title, steps, expected result, coverage tags) and streamed back to the UI for display/export.
@@ -32,6 +32,7 @@ AI-assisted web experience for deriving structured test cases from product docum
 
 ## Key Features
 - Drag-and-drop and multi-file uploads (PDF, DOCX, Markdown, text).
+- Prompt-only generations when all context lives in the instruction field; uploads are optional.
 - Managed Gemini File Search stores for uploads, including concurrent ingestion, metadata tagging, and retention controls.
 - Optional chunking/splitting parameters before uploading so large docs stay within per-file limits without custom embeddings.
 - Structured test case output (JSON + human-readable cards, CSV export).

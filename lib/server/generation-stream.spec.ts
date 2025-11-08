@@ -30,20 +30,24 @@ const streamChunks = [
   },
 ];
 
+const generateContentStreamMock = vi.fn();
+
 vi.mock('@/lib/server/file-search', () => ({
   getGeminiClient: () => ({
     models: {
-      generateContentStream: async function* () {
-        for (const chunk of streamChunks) {
-          yield chunk;
-        }
-      },
+      generateContentStream: (...args: unknown[]) => generateContentStreamMock(...args),
     },
   }),
 }));
 
 beforeEach(() => {
   vi.resetModules();
+  generateContentStreamMock.mockReset();
+  generateContentStreamMock.mockImplementation(async function* () {
+    for (const chunk of streamChunks) {
+      yield chunk;
+    }
+  });
 });
 
 describe('streamTestCaseGeneration', () => {
@@ -65,5 +69,23 @@ describe('streamTestCaseGeneration', () => {
     expect(parsed.objectives).toHaveLength(3);
     expect(parsed.cards[0]).toMatchObject({ id: 'card-1', title: 'Ensure service responds 1' });
     expect(result.usage?.promptTokenCount).toBe(1);
+
+    const call = generateContentStreamMock.mock.calls[0][0];
+    expect(call.tools[0].fileSearch.fileSearchStoreNames).toEqual(['fileSearchStores/store-1']);
+  });
+
+  it('omits file search tooling when no uploads were provided', async () => {
+    const { streamTestCaseGeneration } = await import('@/lib/server/generation');
+
+    await streamTestCaseGeneration({
+      instruction: 'Prompt-only generation',
+      documents: [],
+      fileSearchStoreName: undefined,
+      traceId: 'prompt-only-trace',
+    });
+
+    const call = generateContentStreamMock.mock.calls.at(-1)![0];
+    expect(call.tools).toBeUndefined();
+    expect(call.toolConfig).toBeUndefined();
   });
 });

@@ -239,7 +239,7 @@ export function HomeClient() {
 
       <FollowUpComposer
         history={conversationHistory}
-        disabled={isGenerating || uploads.length === 0}
+        disabled={isGenerating || (uploads.length === 0 && cards.length === 0)}
         onSubmit={handleFollowUpSubmit}
       />
     </div>

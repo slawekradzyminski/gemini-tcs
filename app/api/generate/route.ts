@@ -7,6 +7,7 @@ import {
   summarizeUploadsForPrompt,
 } from '@/lib/server/generation';
 import { waitForIngestionReady } from '@/lib/server/uploads';
+import type { DocumentContext } from '@/types/generation';
 
 const encoder = new TextEncoder();
 
@@ -31,27 +32,35 @@ export async function POST(request: Request) {
       };
 
       try {
-        push({ type: 'status', message: 'Waiting for uploads to ingest…' });
-        const ledgers = await Promise.all(
-          payload.uploads.map((artifact) => waitForIngestionReady(artifact.id))
-        );
+        let documents: DocumentContext[] = [];
+        let fileSearchStoreName: string | undefined;
 
-        const storeNames = new Set(
-          ledgers
-            .map((ledger) => ledger.ingestion.fileSearchStoreName)
-            .filter((value): value is string => Boolean(value))
-        );
+        if (payload.uploads.length > 0) {
+          push({ type: 'status', message: 'Waiting for uploads to ingest…' });
+          const ledgers = await Promise.all(
+            payload.uploads.map((artifact) => waitForIngestionReady(artifact.id))
+          );
 
-        if (storeNames.size === 0) {
-          throw new Error('No File Search store references found for the provided uploads.');
+          const storeNames = new Set(
+            ledgers
+              .map((ledger) => ledger.ingestion.fileSearchStoreName)
+              .filter((value): value is string => Boolean(value))
+          );
+
+          if (storeNames.size === 0) {
+            throw new Error('No File Search store references found for the provided uploads.');
+          }
+
+          if (storeNames.size > 1) {
+            throw new Error('Uploads span multiple File Search stores, which is not supported yet.');
+          }
+
+          [fileSearchStoreName] = Array.from(storeNames);
+          documents = summarizeUploadsForPrompt(ledgers);
+        } else {
+          push({ type: 'status', message: 'Generating directly from your prompt…' });
         }
 
-        if (storeNames.size > 1) {
-          throw new Error('Uploads span multiple File Search stores, which is not supported yet.');
-        }
-
-        const [fileSearchStoreName] = Array.from(storeNames);
-        const documents = summarizeUploadsForPrompt(ledgers);
         push({ type: 'status', message: 'Calling Gemini…' });
         const result = await streamTestCaseGeneration({
           instruction: payload.prompt.instruction,

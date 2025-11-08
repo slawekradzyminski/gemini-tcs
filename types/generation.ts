@@ -8,7 +8,7 @@ export type DocumentContext = {
 export type StreamOptions = {
   instruction: string;
   documents: DocumentContext[];
-  fileSearchStoreName: string;
+  fileSearchStoreName?: string;
   traceId: string;
   onTextChunk?: (text: string) => void;
 };
