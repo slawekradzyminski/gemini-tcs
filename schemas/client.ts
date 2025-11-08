@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DEFAULT_GENERATION_MODEL, GENERATION_MODEL_IDS } from '@/lib/constants/generation';
 
 const uploadStatuses = ['pending', 'processing', 'ready', 'error'] as const;
 
@@ -27,6 +28,7 @@ export const TestCaseCardSchema = z.object({
 });
 
 export const GenerateRequestSchema = z.object({
+  model: z.enum(GENERATION_MODEL_IDS).default(DEFAULT_GENERATION_MODEL),
   prompt: PromptDraftSchema,
   uploads: UploadArtifactSchema.pick({
     id: true,

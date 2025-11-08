@@ -33,6 +33,7 @@ AI-assisted web experience for deriving structured test cases from product docum
 ## Key Features
 - Drag-and-drop and multi-file uploads (PDF, DOCX, Markdown, text).
 - Prompt-only generations when all context lives in the instruction field; uploads are optional.
+- Model picker lets you choose between Gemini 2.5 Flash (default), Pro, or Flash Lite per run.
 - Managed Gemini File Search stores for uploads, including concurrent ingestion, metadata tagging, and retention controls.
 - Optional chunking/splitting parameters before uploading so large docs stay within per-file limits without custom embeddings.
 - Structured test case output (JSON + human-readable cards, CSV export).

@@ -4,11 +4,21 @@ import {
   RESPONSE_SCHEMA,
   SYSTEM_INSTRUCTION,
   RESPONSE_SCHEMA_PROMPT,
+  GENERATION_MODELS,
+  DEFAULT_GENERATION_MODEL,
 } from './generation';
 
 describe('MODEL_NAME', () => {
   it('is set to the correct Gemini model', () => {
     expect(MODEL_NAME).toBe('models/gemini-2.5-flash');
+  });
+});
+
+describe('GENERATION_MODELS', () => {
+  it('includes the default model with label metadata', () => {
+    const defaultModel = GENERATION_MODELS.find((model) => model.id === DEFAULT_GENERATION_MODEL);
+    expect(defaultModel?.label).toBe('Gemini 2.5 Flash');
+    expect(defaultModel?.description.length).toBeGreaterThan(0);
   });
 });
 

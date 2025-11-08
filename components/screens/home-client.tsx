@@ -14,10 +14,14 @@ import {
   type ConversationTurn,
 } from '@/components/follow-up/follow-up-composer';
 import { DEFAULT_TEST_GENERATION_PROMPT } from '@/lib/constants/prompt';
+import { DEFAULT_GENERATION_MODEL, GENERATION_MODELS } from '@/lib/constants/generation';
 import { handleGenerationStream } from '@/lib/client/generation-stream';
+import type { GenerationModelId } from '@/types/generation';
 
 export function HomeClient() {
   const [instruction, setInstruction] = useState(DEFAULT_TEST_GENERATION_PROMPT);
+  const [model, setModel] = useState<GenerationModelId>(DEFAULT_GENERATION_MODEL);
+  const selectedModel = GENERATION_MODELS.find((option) => option.id === model) ?? GENERATION_MODELS[0];
   const [uploads, setUploads] = useState<UploadArtifact[]>([]);
   const [cards, setCards] = useState<TestCaseCard[]>([]);
   const [featureSummary, setFeatureSummary] = useState<string | null>(null);
@@ -75,6 +79,7 @@ export function HomeClient() {
     const payload = {
       prompt: { instruction: instructionToUse },
       uploads,
+      model,
     };
     const validation = GenerateRequestSchema.safeParse(payload);
     if (!validation.success) {
@@ -169,7 +174,7 @@ export function HomeClient() {
         setConversationHistory((previous) => [...previous, turn]);
       }
     }
-  }, [instruction, uploads]);
+  }, [instruction, uploads, model]);
 
   const handleFollowUpSubmit = useCallback(
     ({ instruction: followUpInstruction, citations }: { instruction: string; citations: string[] }) => {
@@ -208,14 +213,33 @@ export function HomeClient() {
               />
             </label>
           </div>
-          <button
-            type="button"
-            onClick={() => handleGenerate()}
-            disabled={isGenerating}
-            className="h-fit rounded-2xl bg-emerald-400/90 px-6 py-3 text-sm font-semibold text-slate-900 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {isGenerating ? 'Generating…' : 'Generate test cases'}
-          </button>
+          <div className="flex flex-col gap-3">
+            <label className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+              Model
+              <select
+                value={model}
+                onChange={(event) => setModel(event.target.value as GenerationModelId)}
+                className="mt-1 w-48 rounded-2xl border border-white/10 bg-slate-950/60 px-3 py-2 text-sm text-white"
+              >
+                {GENERATION_MODELS.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <span className="mt-1 block text-[11px] font-normal text-slate-500">
+                {selectedModel.description}
+              </span>
+            </label>
+            <button
+              type="button"
+              onClick={() => handleGenerate()}
+              disabled={isGenerating}
+              className="h-fit rounded-2xl bg-emerald-400/90 px-6 py-3 text-sm font-semibold text-slate-900 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isGenerating ? 'Generating…' : 'Generate test cases'}
+            </button>
+          </div>
         </div>
         {formError && <p className="mt-4 text-sm text-rose-300">{formError}</p>}
       </section>

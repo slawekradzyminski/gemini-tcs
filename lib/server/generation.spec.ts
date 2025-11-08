@@ -73,6 +73,7 @@ describe('buildPrompt', () => {
       documents: [{ documentName: 'doc/1', originalName: 'spec.pdf' }],
       fileSearchStoreName: 'store',
       traceId: 'trace-docs',
+      model: 'models/gemini-2.5-flash',
     });
 
     expect(prompt).toContain('Not documented in uploaded materials');
@@ -85,6 +86,7 @@ describe('buildPrompt', () => {
       documents: [],
       fileSearchStoreName: undefined,
       traceId: 'trace-prompt',
+      model: 'models/gemini-2.5-flash',
     });
 
     expect(prompt).toContain('Not documented in prompt');

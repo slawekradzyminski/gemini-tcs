@@ -27,6 +27,7 @@ export type TestCaseCard = {
 export type GenerateRequest = {
   prompt: PromptDraft;
   uploads: Pick<UploadArtifact, 'id' | 'name' | 'status'>[];
+  model: import('@/types/generation').GenerationModelId;
 };
 
 type GenerationStreamBaseEvent = {

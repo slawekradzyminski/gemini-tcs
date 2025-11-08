@@ -67,6 +67,7 @@ export async function POST(request: Request) {
           documents,
           fileSearchStoreName,
           traceId,
+          model: payload.model,
           onTextChunk: (text) => push({ type: 'delta', text }),
         });
 

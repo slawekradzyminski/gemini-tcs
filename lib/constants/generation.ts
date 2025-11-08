@@ -1,4 +1,30 @@
-export const MODEL_NAME = 'models/gemini-2.5-flash';
+export const GENERATION_MODEL_IDS = [
+  'models/gemini-2.5-flash',
+  'models/gemini-2.5-pro',
+  'models/gemini-2.5-flash-lite',
+] as const;
+
+export const GENERATION_MODELS = [
+  {
+    id: GENERATION_MODEL_IDS[0],
+    label: 'Gemini 2.5 Flash',
+    description: 'Balanced speed + quality for most prompts.',
+  },
+  {
+    id: GENERATION_MODEL_IDS[1],
+    label: 'Gemini 2.5 Pro',
+    description: 'Higher reasoning budget for complex specs.',
+  },
+  {
+    id: GENERATION_MODEL_IDS[2],
+    label: 'Gemini 2.5 Flash Lite',
+    description: 'Lower latency, budget-friendly runs.',
+  },
+] as const;
+
+export const DEFAULT_GENERATION_MODEL = GENERATION_MODEL_IDS[0];
+
+export const MODEL_NAME = DEFAULT_GENERATION_MODEL;
 
 export const RESPONSE_SCHEMA = {
   type: 'object',

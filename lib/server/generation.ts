@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import type { TestCaseCard } from '@/types/client';
 import type { DocumentContext, StreamOptions, StreamResult } from '@/types/generation';
 import { ModelResponseSchema } from '@/schemas/generation';
-import { MODEL_NAME, RESPONSE_SCHEMA, SYSTEM_INSTRUCTION, RESPONSE_SCHEMA_PROMPT } from '@/lib/constants/generation';
+import { RESPONSE_SCHEMA, SYSTEM_INSTRUCTION, RESPONSE_SCHEMA_PROMPT } from '@/lib/constants/generation';
 import { extractTextFromChunk, coerceJson } from '@/lib/utils/gemini';
 import { getGeminiClient } from '@/lib/server/file-search';
 import type { UploadLedger } from '@/lib/server/uploads';
@@ -30,7 +30,7 @@ export async function streamTestCaseGeneration(options: StreamOptions): Promise<
     type: 'request.started',
     traceId: options.traceId,
     payload: {
-      model: MODEL_NAME,
+      model: options.model,
       prompt,
       instruction: options.instruction,
       systemInstruction: SYSTEM_INSTRUCTION,
@@ -51,7 +51,7 @@ export async function streamTestCaseGeneration(options: StreamOptions): Promise<
 
   try {
     const generationRequest: Parameters<typeof ai.models.generateContentStream>[0] = {
-      model: MODEL_NAME,
+      model: options.model,
       contents,
       config: {
         responseMimeType: 'application/json',

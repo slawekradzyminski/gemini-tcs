@@ -60,6 +60,7 @@ describe('streamTestCaseGeneration', () => {
       documents: [{ documentName: 'doc/1', originalName: 'spec.pdf' }],
       fileSearchStoreName: 'fileSearchStores/store-1',
       traceId: 'test-trace-stream',
+      model: 'models/gemini-2.5-flash',
       onTextChunk: (text) => deltas.push(text),
     });
 
@@ -71,6 +72,7 @@ describe('streamTestCaseGeneration', () => {
     expect(result.usage?.promptTokenCount).toBe(1);
 
     const call = generateContentStreamMock.mock.calls[0][0];
+    expect(call.model).toBe('models/gemini-2.5-flash');
     expect(call.tools[0].fileSearch.fileSearchStoreNames).toEqual(['fileSearchStores/store-1']);
   });
 
@@ -82,9 +84,11 @@ describe('streamTestCaseGeneration', () => {
       documents: [],
       fileSearchStoreName: undefined,
       traceId: 'prompt-only-trace',
+      model: 'models/gemini-2.5-pro',
     });
 
     const call = generateContentStreamMock.mock.calls.at(-1)![0];
+    expect(call.model).toBe('models/gemini-2.5-pro');
     expect(call.tools).toBeUndefined();
     expect(call.toolConfig).toBeUndefined();
   });

@@ -13,6 +13,7 @@ describe('GenerateRequestSchema', () => {
   it('allows prompt-only generation when no uploads are supplied', () => {
     const result = GenerateRequestSchema.safeParse({ prompt, uploads: [] });
     expect(result.success).toBe(true);
+    expect(result.success && result.data.model).toBe('models/gemini-2.5-flash');
   });
 
   it('rejects uploads that are not ingestion ready', () => {
@@ -23,5 +24,15 @@ describe('GenerateRequestSchema', () => {
 
     expect(result.success).toBe(false);
     expect(result.error?.issues[0].message).toBe('Only ready uploads can be used for generation.');
+  });
+
+  it('rejects unknown models', () => {
+    const result = GenerateRequestSchema.safeParse({
+      prompt,
+      uploads: [],
+      model: 'models/unknown' as never,
+    });
+
+    expect(result.success).toBe(false);
   });
 });
