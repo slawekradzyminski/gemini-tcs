@@ -18,6 +18,9 @@ type ResultsPlaceholderProps = {
 const PRIORITY_OPTIONS: Array<TestCaseCard['priority']> = ['P0', 'P1', 'P2'];
 const RISK_OPTIONS: Array<TestCaseCard['risk']> = ['Low', 'Medium', 'High'];
 
+const containsGapMarker = (value?: string | null) =>
+  typeof value === 'string' && value.toLowerCase().includes('not documented');
+
 export function ResultsPlaceholder({
   isGenerating,
   cards,
@@ -59,6 +62,12 @@ export function ResultsPlaceholder({
     return true;
   }, [isGenerating, previewPreference, cards.length]);
 
+  const hasKnowledgeGaps = containsGapMarker(summary) || cards.some((card) => {
+    if (containsGapMarker(card.expected) || containsGapMarker(card.title)) {
+      return true;
+    }
+    return card.steps.some((step) => containsGapMarker(step));
+  });
   const showEmpty = cards.length === 0;
   const hasPlan = Boolean(summary) || objectives.length > 0;
   const showEmptyState = showEmpty && !hasPlan;
@@ -145,6 +154,18 @@ export function ResultsPlaceholder({
               </ol>
             </div>
           )}
+        </div>
+      )}
+
+      {hasKnowledgeGaps && (
+        <div
+          className={cn(
+            'rounded-xl border border-amber-400/40 bg-amber-500/10 p-4 text-xs text-amber-100',
+            hasPlan ? 'mt-4' : 'mt-6'
+          )}
+        >
+          Some responses flag missing context with “Not documented…” markers. Review your prompt or docs
+          to supply the missing details before acting on these tests.
         </div>
       )}
 

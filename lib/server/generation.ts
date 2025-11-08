@@ -181,28 +181,36 @@ export const buildDocumentSummary = (documents: DocumentContext[]) => {
     .join('\n');
 }
 
-const buildPrompt = (options: StreamOptions) => {
+export const buildPrompt = (options: StreamOptions) => {
   const hasDocuments = options.documents.length > 0;
   const documentSummary = hasDocuments ? buildDocumentSummary(options.documents) : null;
   const summaryInstruction = hasDocuments
     ? 'First, craft a concise feature summary (<= 120 words) grounded strictly in the uploaded documents.'
     : 'First, craft a concise feature summary (<= 120 words) grounded strictly in the user instruction.';
+  const missingInfoInstruction = hasDocuments
+    ? 'If any requirement is missing from the uploaded materials, explicitly write "Not documented in uploaded materials" inside the feature summary before objectives, and do not invent the detail.'
+    : 'If any requirement is missing from the prompt text, explicitly write "Not documented in prompt" inside the feature summary before objectives, and do not invent the detail.';
   const scenarioInstruction = hasDocuments
     ? 'Consider which smoke, regression, and negative scenarios matter most based on the prompt and uploaded docs. Fill any obvious gaps even if the instruction is brief.'
     : 'Consider which smoke, regression, and negative scenarios matter most based solely on the prompt.';
+  const citationGuardrail = hasDocuments
+    ? 'Never cite a document for facts it does not contain; if a fact is absent, call it "Not documented in uploaded materials" instead of inventing it.'
+    : 'Never pretend the prompt contains details it does not; if something is absent, call it "Not documented in prompt" instead of inventing it.';
   const documentSection = hasDocuments
     ? `Uploaded documents (reference them in citations):\n${documentSummary}`
     : 'No supporting documents were uploaded. Infer every detail from the prompt text and explicitly cite the prompt as the source.';
   const expectedReference = hasDocuments ? 'the docs' : 'the prompt';
   const citationsReference = hasDocuments
-    ? 'docs by file name or page number.'
-    : 'the prompt text (e.g., "Prompt: Feature overview").';
+    ? 'docs by file name or page number, and only when the document explicitly contains the referenced fact.'
+    : 'the prompt text (e.g., "Prompt: Feature overview"), and only when the prompt explicitly contains the referenced fact.';
 
   return `Generate structured QA test cases from the following instruction.
 Instruction: ${options.instruction}
 ${summaryInstruction}
+${missingInfoInstruction}
 Next, list 3-6 ordered test objectives that explain the QA strategy (why each test area matters) before enumerating detailed cases.
 ${scenarioInstruction}
+${citationGuardrail}
 ${documentSection}
 
 Return cards grounded in ${hasDocuments ? 'the cited documents' : 'the prompt'}. Each card must describe:

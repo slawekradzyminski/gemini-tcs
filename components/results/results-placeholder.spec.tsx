@@ -48,6 +48,20 @@ describe('ResultsPlaceholder', () => {
     expect(screen.queryByText(/Upload docs/i)).not.toBeInTheDocument();
   });
 
+  it('surfaces a warning when the summary contains a not documented marker', () => {
+    render(
+      <ResultsPlaceholder
+        isGenerating={false}
+        cards={[]}
+        statusMessage={null}
+        livePreview=""
+        summary="Not documented in prompt — pricing rules unspecified."
+      />
+    );
+
+    expect(screen.getByText(/missing context/i)).toBeInTheDocument();
+  });
+
   it('shows cards, filters, and citation indicators when provided', () => {
     render(
       <ResultsPlaceholder isGenerating cards={[baseCard]} statusMessage={null} livePreview="" />
@@ -60,6 +74,25 @@ describe('ResultsPlaceholder', () => {
     expect(screen.getAllByText('High')[0]).toBeInTheDocument();
     expect(screen.getByText('done')).toBeInTheDocument();
     expect(screen.getByText('doc.pdf')).toBeInTheDocument();
+  });
+
+  it('surfaces warning when any card contains a not documented marker', () => {
+    render(
+      <ResultsPlaceholder
+        isGenerating={false}
+        statusMessage={null}
+        livePreview=""
+        summary={null}
+        cards={[
+          {
+            ...baseCard,
+            expected: 'Not documented in uploaded materials: confirm limit',
+          },
+        ]}
+      />
+    );
+
+    expect(screen.getByText(/missing context/i)).toBeInTheDocument();
   });
 
   it('filters cards by priority', async () => {

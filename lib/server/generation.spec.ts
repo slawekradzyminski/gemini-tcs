@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildDocumentSummary, parseModelResponse } from '@/lib/server/generation';
+import { buildDocumentSummary, buildPrompt, parseModelResponse } from '@/lib/server/generation';
 
 describe('buildDocumentSummary', () => {
   it('returns numbered summary of document names', () => {
@@ -63,5 +63,31 @@ describe('parseModelResponse', () => {
   it('throws when schema validation fails', () => {
     const raw = JSON.stringify({ summary: '', objectives: [], cards: [{ title: 'Missing fields' }] });
     expect(() => parseModelResponse(raw)).toThrow('Model response failed schema validation.');
+  });
+});
+
+describe('buildPrompt', () => {
+  it('requires explicit not documented callouts for missing doc-backed info', () => {
+    const prompt = buildPrompt({
+      instruction: 'Generate tests',
+      documents: [{ documentName: 'doc/1', originalName: 'spec.pdf' }],
+      fileSearchStoreName: 'store',
+      traceId: 'trace-docs',
+    });
+
+    expect(prompt).toContain('Not documented in uploaded materials');
+    expect(prompt).toContain('Never cite a document for facts it does not contain');
+  });
+
+  it('requires explicit not documented callouts for prompt-only runs', () => {
+    const prompt = buildPrompt({
+      instruction: 'Generate tests',
+      documents: [],
+      fileSearchStoreName: undefined,
+      traceId: 'trace-prompt',
+    });
+
+    expect(prompt).toContain('Not documented in prompt');
+    expect(prompt).toContain('Never pretend the prompt contains details it does not');
   });
 });
