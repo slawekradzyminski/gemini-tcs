@@ -9,10 +9,6 @@ import {
 } from '@/lib/models/client';
 import { UploadSurface } from '@/components/upload/upload-surface';
 import { ResultsPlaceholder } from '@/components/results/results-placeholder';
-import {
-  FollowUpComposer,
-  type ConversationTurn,
-} from '@/components/follow-up/follow-up-composer';
 import { DEFAULT_TEST_GENERATION_PROMPT } from '@/lib/constants/prompt';
 import { DEFAULT_GENERATION_MODEL, GENERATION_MODELS } from '@/lib/constants/generation';
 import { handleGenerationStream } from '@/lib/client/generation-stream';
@@ -33,7 +29,6 @@ export function HomeClient() {
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [generationError, setGenerationError] = useState<string | null>(null);
   const [livePreview, setLivePreview] = useState('');
-  const [conversationHistory, setConversationHistory] = useState<ConversationTurn[]>([]);
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const handleInstructionChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
@@ -154,42 +149,8 @@ export function HomeClient() {
     } finally {
       setIsGenerating(false);
       abortControllerRef.current = null;
-      if (!streamErrored && collectedCards.length > 0) {
-        const citationSet = new Set<string>();
-        collectedCards.forEach((card) => {
-          card.citations?.forEach((citation) => {
-            if (citation) {
-              citationSet.add(citation);
-            }
-          });
-        });
-        const turn: ConversationTurn = {
-          id: typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-            ? crypto.randomUUID()
-            : `turn-${Date.now()}`,
-          prompt: instructionToUse,
-          createdAt: new Date().toISOString(),
-          citations: Array.from(citationSet),
-        };
-        setConversationHistory((previous) => [...previous, turn]);
-      }
     }
   }, [instruction, uploads, model]);
-
-  const handleFollowUpSubmit = useCallback(
-    ({ instruction: followUpInstruction, citations }: { instruction: string; citations: string[] }) => {
-      const trimmed = followUpInstruction.trim();
-      if (trimmed.length === 0) {
-        return;
-      }
-      const citationSuffix =
-        citations.length > 0 ? `\nGround to: ${citations.join(', ')}` : '';
-      const nextInstruction = `${trimmed}${citationSuffix}`;
-      setInstruction(nextInstruction);
-      void handleGenerate({ instructionOverride: nextInstruction });
-    },
-    [handleGenerate]
-  );
 
   useEffect(() => {
     return () => {
@@ -261,11 +222,6 @@ export function HomeClient() {
         objectives={testObjectives}
       />
 
-      <FollowUpComposer
-        history={conversationHistory}
-        disabled={isGenerating || (uploads.length === 0 && cards.length === 0)}
-        onSubmit={handleFollowUpSubmit}
-      />
     </div>
   );
 }
