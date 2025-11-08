@@ -14,7 +14,7 @@
   - [ ] Follow-up composer that shows conversation history + citations.
 - [x] Define typed client-side models (prompt drafts, upload artifacts, streamed test case cards) with Zod validators reused by API routes.
 - [ ] Results view:
-  - Streaming response panel with schema-validated cards.
+  - [x] Streaming response panel with schema-validated cards.
   - Filters for priority/risk, CSV/JSON export, copy-to-clipboard for Jira.
   - Indicators for source document citations (per grounding metadata).
 
@@ -25,19 +25,20 @@
   - Metadata tagging (doc type, version, checksum) for later filtering.
 - [ ] Temporary storage flow:
   - [x] Upload → sanitized temp directory via Next.js API route + metadata ledger.
-  - [ ] Enqueue File Search ingestion job.
+  - [x] Enqueue File Search ingestion job.
 
 ## 4. Gemini File Search Integration
 - [ ] `lib/gemini.ts` client wrapper:
   - Helpers for `fileSearchStores.create`, `list`, `uploadToFileSearchStore`, `documents.list`, `documents.delete`, `delete`.
   - Polling abstraction for long-running upload/index operations.
+  - [x] Upload + polling helper is available via `lib/server/file-search.ts`; remaining lifecycle helpers still pending.
 - [ ] Store lifecycle service:
   - Idempotent “create or find by displayName”.
   - TTL cleanup job (script under `scripts/`) to stay within quota.
 - [ ] Document maintenance utilities for delete/update workflows.
 
 ## 5. Test Case Generation Service
-- [ ] API route (e.g., `app/api/generate/route.ts`) that:
+- [x] API route (e.g., `app/api/generate/route.ts`) that:
   - Validates request payload (prompt, file references, optional metadata filters).
   - Ensures files are ingested and ready before calling Gemini.
   - Calls `gemini-2.5-flash-preview-05-20` with `fileSearch` tool configuration, metadata filters, and `thinkingConfig`.

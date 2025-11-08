@@ -12,7 +12,8 @@
     "validate:env": "node scripts/validate-env.js",
     "file-store:list": "node scripts/file-search-store.js list",
     "file-store:ensure": "node scripts/file-search-store.js ensure",
-    "file-store:delete": "node scripts/file-search-store.js delete"
+    "file-store:delete": "node scripts/file-search-store.js delete",
+    "tmp:cleanup": "node scripts/tmp-cleanup.js"
   },
   "keywords": [],
   "author": "",

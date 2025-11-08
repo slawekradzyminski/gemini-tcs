@@ -6,9 +6,18 @@ import { cn } from '@/lib/utils/cn';
 type ResultsPlaceholderProps = {
   isGenerating: boolean;
   cards: TestCaseCard[];
+  statusMessage?: string | null;
+  livePreview?: string;
+  error?: string | null;
 };
 
-export function ResultsPlaceholder({ isGenerating, cards }: ResultsPlaceholderProps) {
+export function ResultsPlaceholder({
+  isGenerating,
+  cards,
+  statusMessage,
+  livePreview,
+  error,
+}: ResultsPlaceholderProps) {
   const showEmpty = cards.length === 0;
 
   return (
@@ -27,10 +36,22 @@ export function ResultsPlaceholder({ isGenerating, cards }: ResultsPlaceholderPr
         )}
       </div>
 
+      {statusMessage && (
+        <p className="mt-4 text-xs text-slate-400">{statusMessage}</p>
+      )}
+
+      {error && <p className="mt-4 text-sm text-rose-300">{error}</p>}
+
       {showEmpty && (
         <div className="mt-8 rounded-xl border border-dashed border-white/10 p-6 text-center text-sm text-slate-400">
           Upload docs + provide a prompt to preview streaming responses from Gemini.
         </div>
+      )}
+
+      {livePreview && (
+        <pre className="mt-6 max-h-60 overflow-y-auto rounded-xl border border-white/5 bg-slate-950/70 p-4 text-xs text-slate-300">
+          {livePreview}
+        </pre>
       )}
 
       {!showEmpty && (

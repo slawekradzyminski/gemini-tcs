@@ -2,6 +2,8 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { promises as fs } from 'node:fs';
 import { serverEnv } from '@/lib/env/server';
+import { enqueueIngestionJob } from '@/lib/server/ingestion-queue';
+import { sleep } from '@/lib/utils/sleep';
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024; // 20 MB
 const ALLOWED_MIME_TYPES = new Set([
@@ -12,6 +14,7 @@ const ALLOWED_MIME_TYPES = new Set([
   'text/markdown',
 ]);
 const ALLOWED_EXTENSIONS = new Set(['.pdf', '.doc', '.docx', '.md', '.txt']);
+const METADATA_FILE_NAME = 'metadata.json';
 
 export const MAX_FILES_PER_REQUEST = 5;
 
@@ -25,7 +28,27 @@ export class UploadError extends Error {
   }
 }
 
-type SavedUpload = {
+export type UploadIngestionStatus = 'pending' | 'processing' | 'ready' | 'failed';
+
+export type UploadLedger = {
+  uploadId: string;
+  originalName: string;
+  storedFileName: string;
+  mimeType: string;
+  size: number;
+  checksum: string;
+  createdAt: string;
+  ingestion: {
+    status: UploadIngestionStatus;
+    updatedAt: string;
+    documentName?: string;
+    documentDisplayName?: string;
+    fileSearchStoreName?: string;
+    error?: string;
+  };
+};
+
+export type SavedUpload = {
   id: string;
   name: string;
   size: number;
@@ -49,13 +72,20 @@ export async function saveUpload(file: File): Promise<SavedUpload> {
 
   await fs.writeFile(storedFilePath, buffer);
   await writeMetadata(uploadDir, {
+    uploadId,
     originalName: file.name,
     storedFileName,
     mimeType: file.type || 'application/octet-stream',
     size: file.size,
     checksum,
     createdAt: new Date().toISOString(),
+    ingestion: {
+      status: 'pending',
+      updatedAt: new Date().toISOString(),
+    },
   });
+
+  enqueueIngestionJob(uploadId);
 
   return {
     id: uploadId,
@@ -87,7 +117,61 @@ function sanitizeFileName(name: string) {
   return name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120) || 'upload.bin';
 }
 
-async function writeMetadata(uploadDir: string, metadata: Record<string, unknown>) {
-  const metadataPath = path.join(uploadDir, 'metadata.json');
+async function writeMetadata(uploadDir: string, metadata: UploadLedger) {
+  const metadataPath = path.join(uploadDir, METADATA_FILE_NAME);
   await fs.writeFile(metadataPath, JSON.stringify(metadata, null, 2), 'utf8');
+}
+
+export async function readUploadLedger(uploadId: string): Promise<UploadLedger> {
+  const uploadDir = getUploadDir(uploadId);
+  const metadataPath = path.join(uploadDir, METADATA_FILE_NAME);
+  const contents = await fs.readFile(metadataPath, 'utf8');
+  return JSON.parse(contents) as UploadLedger;
+}
+
+export async function updateUploadLedger(
+  uploadId: string,
+  mutate: (previous: UploadLedger) => UploadLedger
+): Promise<UploadLedger> {
+  const uploadDir = getUploadDir(uploadId);
+  const metadata = await readUploadLedger(uploadId);
+  const next = mutate(metadata);
+  await writeMetadata(uploadDir, next);
+  return next;
+}
+
+export function getUploadDir(uploadId: string) {
+  return path.join(serverEnv.TMP_DIR, uploadId);
+}
+
+export function getStoredFilePath(uploadId: string, storedFileName: string) {
+  return path.join(getUploadDir(uploadId), storedFileName);
+}
+
+type WaitForIngestionOptions = {
+  timeoutMs?: number;
+  pollIntervalMs?: number;
+};
+
+export async function waitForIngestionReady(
+  uploadId: string,
+  options: WaitForIngestionOptions = {}
+): Promise<UploadLedger> {
+  const timeoutMs = options.timeoutMs ?? 2 * 60 * 1000;
+  const pollIntervalMs = options.pollIntervalMs ?? 1500;
+  const startedAt = Date.now();
+
+  while (true) {
+    const ledger = await readUploadLedger(uploadId);
+    if (ledger.ingestion.status === 'ready') {
+      return ledger;
+    }
+    if (ledger.ingestion.status === 'failed') {
+      throw new UploadError(ledger.ingestion.error || 'Upload failed during ingestion.');
+    }
+    if (Date.now() - startedAt > timeoutMs) {
+      throw new UploadError('Timed out waiting for uploads to ingest.', 504);
+    }
+    await sleep(pollIntervalMs);
+  }
 }

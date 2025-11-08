@@ -1,8 +1,7 @@
 'use client';
 
-import { useCallback, useState, useTransition } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
-import { nanoid } from 'nanoid';
 import { PROMPT_PRESETS, getPromptPresetById } from '@/lib/constants/prompt-presets';
 import {
   GenerateRequestSchema,
@@ -26,7 +25,11 @@ export function HomeClient() {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [generationError, setGenerationError] = useState<string | null>(null);
+  const [livePreview, setLivePreview] = useState('');
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   const handlePresetChange = (nextPreset: PromptPresetId) => {
     setPresetId(nextPreset);
@@ -74,24 +77,131 @@ export function HomeClient() {
     []
   );
 
-  const handleGenerate = () => {
-    startTransition(() => {
-      const payload = {
-        prompt: { presetId, instruction },
-        uploads,
+  const handleGenerate = useCallback(async () => {
+    const payload = {
+      prompt: { presetId, instruction },
+      uploads,
+    };
+    const validation = GenerateRequestSchema.safeParse(payload);
+    if (!validation.success) {
+      setFormError(validation.error.issues[0]?.message ?? 'Unable to validate payload');
+      return;
+    }
+    setFormError(null);
+
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    setCards([]);
+    setStatusMessage('Preparing request…');
+    setGenerationError(null);
+    setLivePreview('');
+    setIsGenerating(true);
+
+    try {
+      const response = await fetch('/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(validation.data),
+        signal: controller.signal,
+      });
+
+      if (!response.ok || !response.body) {
+        const json = (await response.json().catch(() => ({}))) as { error?: string };
+        throw new Error(json.error || 'Failed to generate test cases.');
+      }
+
+      const reader = response.body.getReader();
+      const textDecoder = new TextDecoder();
+      let buffer = '';
+      let doneStreaming = false;
+
+      const handleEvent = (event: Record<string, unknown>) => {
+        if (!event || typeof event !== 'object') return;
+        switch (event.type) {
+          case 'status':
+            if (typeof event.message === 'string') {
+              setStatusMessage(event.message);
+            }
+            break;
+          case 'delta':
+            if (typeof event.text === 'string') {
+              setLivePreview((prev) => prev + event.text);
+            }
+            break;
+          case 'card':
+            if (typeof event.card === 'object' && event.card) {
+              const card = event.card as TestCaseCard;
+              setCards((previous) => {
+                if (previous.some((existing) => existing.id === card.id)) {
+                  return previous;
+                }
+                return [...previous, card];
+              });
+            }
+            break;
+          case 'error':
+            if (typeof event.message === 'string') {
+              setGenerationError(event.message);
+            }
+            doneStreaming = true;
+            break;
+          case 'done':
+            setStatusMessage('Gemini response complete.');
+            doneStreaming = true;
+            break;
+          default:
+            break;
+        }
       };
-      const validation = GenerateRequestSchema.safeParse(payload);
-      if (!validation.success) {
-        setFormError(validation.error.issues[0]?.message ?? 'Unable to validate payload');
+
+      while (!doneStreaming) {
+        const { value, done } = await reader.read();
+        if (done) {
+          buffer += textDecoder.decode();
+          break;
+        }
+        buffer += textDecoder.decode(value, { stream: true });
+        let newlineIndex = buffer.indexOf('\n');
+        while (newlineIndex >= 0) {
+          const line = buffer.slice(0, newlineIndex).trim();
+          buffer = buffer.slice(newlineIndex + 1);
+          if (line.length > 0) {
+            try {
+              handleEvent(JSON.parse(line));
+            } catch (error) {
+              console.error('Failed to parse stream chunk', error);
+            }
+          }
+          newlineIndex = buffer.indexOf('\n');
+        }
+      }
+
+      if (buffer.trim().length > 0) {
+        try {
+          handleEvent(JSON.parse(buffer.trim()));
+        } catch (error) {
+          console.error('Failed to parse trailing stream buffer', error);
+        }
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        setStatusMessage('Generation cancelled.');
         return;
       }
-      setFormError(null);
+      setGenerationError(error instanceof Error ? error.message : 'Generation failed.');
+    } finally {
+      setIsGenerating(false);
+      abortControllerRef.current = null;
+    }
+  }, [instruction, presetId, uploads]);
 
-      // Fake cards for now; the API route will stream live data later.
-      const sampleCards = buildSampleCards(validation.data.prompt.instruction);
-      setCards(sampleCards);
-    });
-  };
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   return (
     <div className="space-y-8">
@@ -113,9 +223,10 @@ export function HomeClient() {
           <button
             type="button"
             onClick={handleGenerate}
-            className="h-fit rounded-2xl bg-emerald-400/90 px-6 py-3 text-sm font-semibold text-slate-900 transition hover:bg-emerald-300"
+            disabled={isGenerating}
+            className="h-fit rounded-2xl bg-emerald-400/90 px-6 py-3 text-sm font-semibold text-slate-900 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Preview request
+            {isGenerating ? 'Generating…' : 'Generate test cases'}
           </button>
         </div>
         {formError && <p className="mt-4 text-sm text-rose-300">{formError}</p>}
@@ -128,39 +239,13 @@ export function HomeClient() {
         error={uploadError}
       />
 
-      <ResultsPlaceholder isGenerating={isPending} cards={cards} />
+      <ResultsPlaceholder
+        isGenerating={isGenerating}
+        cards={cards}
+        statusMessage={statusMessage}
+        livePreview={livePreview}
+        error={generationError}
+      />
     </div>
   );
-}
-
-function buildSampleCards(instruction: string): TestCaseCard[] {
-  const summary = instruction.slice(0, 60);
-  return [
-    {
-      id: `card-${nanoid(6)}`,
-      title: 'Happy path enrolment succeeds',
-      priority: 'P0',
-      risk: 'Low',
-      steps: [
-        'Navigate to the enrolment entry point.',
-        'Provide minimal required metadata from uploaded specs.',
-        'Submit and monitor downstream service callbacks.',
-      ],
-      expected: 'System acknowledges enrolment and references the latest requirement doc.',
-      citations: ['requirements.pdf#page=4'],
-    },
-    {
-      id: `card-${nanoid(6)}`,
-      title: 'Validation blocks incomplete payloads',
-      priority: 'P1',
-      risk: 'Medium',
-      steps: [
-        'Attempt the core flow with missing fields called out in the prompt.',
-        'Trigger validation without blur events.',
-        'Retry once fields are complete.',
-      ],
-      expected: 'Inline errors cite the spec and prevent incomplete submissions.',
-      citations: summary ? [`prompt:${summary}…`] : undefined,
-    },
-  ];
 }

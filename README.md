@@ -210,6 +210,16 @@ The Gemini API File Search tool (see “Gemini API File Search: A Web Developer 
 ### Document Upload API
 - `POST /api/uploads` accepts `multipart/form-data` via the `files` field (up to 5 files per request).
 - Each file is validated (20MB limit + PDF/DOC/DOCX/Markdown/Text MIME filter), hashed, and written to a unique directory within `TMP_DIR/<uploadId>/`.
-- Metadata is persisted alongside the file (`metadata.json`) containing checksum + original name so later processing stages can locate and ingest the content.
-- The API responds with `UploadArtifact` objects (`id`, `name`, `size`, `type`, `status`) which the client stores for later generation requests.
+- Metadata is persisted alongside the file (`metadata.json`) containing checksum + original name so later processing stages can locate and ingest the content. The ledger now tracks ingestion status (`pending → processing → ready/failed`) for visibility and retries.
+- A server-side ingestion queue (`lib/server/ingestion-queue.ts`) immediately normalizes the stored file when possible (text/markdown) and streams it into the configured Gemini File Search store. Metadata captures the resulting `documentName` so later stages can reference the processed asset.
+- The API responds with `UploadArtifact` objects (`id`, `name`, `size`, `type`, `status`) which the client stores for later generation requests. The UI can request generation immediately; the backend blocks until the ingestion ledger reports `ready`.
 - Ensure `TMP_DIR` exists and is writable before running `npm run dev`; files are not auto-cleaned yet, so purge periodically during development.
+
+### TMP_DIR Maintenance & TTL Cleanup
+- Run `npm run tmp:cleanup` to delete upload directories older than `UPLOAD_TMP_TTL_HOURS` (defaults to 24). This script is safe to schedule via cron for long-lived dev environments.
+- `metadata.json` is the source of truth for creation/ingestion timestamps. If metadata is missing, the script falls back to filesystem `mtime`.
+
+### Test Case Generation API
+- `POST /api/generate` accepts `{ prompt: { presetId?: string, instruction: string }, uploads: UploadArtifact[] }` and streams [NDJSON](https://ndjson.org/) events back to the browser.
+- Event types include `status` (friendly updates), `delta` (raw Gemini JSON streaming chunks), `card` (validated `TestCaseCard` payloads), `error`, and `done`.
+- The route waits for every referenced upload to finish File Search ingestion (polling `metadata.json`) before calling Gemini with a typed `responseSchema`. Failures propagate as `error` events so the UI can surface them inline.
