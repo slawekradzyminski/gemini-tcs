@@ -7,9 +7,7 @@ import {
 import { serverEnv } from '@/lib/env/server';
 import { sleep } from '@/lib/utils/sleep';
 import type { UploadParams } from '@/types/file-search';
-
-const FILE_SEARCH_UPLOAD_TIMEOUT_MS = 4 * 60 * 1000; // 4 minutes
-const FILE_SEARCH_POLL_INTERVAL_MS = 1500;
+import { FILE_SEARCH_UPLOAD_TIMEOUT_MS, FILE_SEARCH_POLL_INTERVAL_MS } from '@/lib/constants/file-search';
 
 let client: GoogleGenAI | null = null;
 let cachedStoreName: string | null = null;

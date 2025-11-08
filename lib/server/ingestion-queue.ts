@@ -10,10 +10,8 @@ import {
   ingestionQueueStore,
   type PersistedQueueJob,
 } from '@/lib/server/ingestion-queue-store';
-
-const MAX_ATTEMPTS = 3;
-const RETRY_BASE_DELAY_MS = 1000;
-const RETRY_MAX_DELAY_MS = 15000;
+import { MAX_ATTEMPTS } from '@/lib/constants/ingestion';
+import { computeBackoffMs } from '@/lib/utils/retry';
 
 let isProcessing = false;
 let currentRun: Promise<void> | null = null;
@@ -176,12 +174,6 @@ async function updateIngestionStatus(uploadId: string, patch: IngestionPatch) {
       updatedAt: new Date().toISOString(),
     },
   }));
-}
-
-function computeBackoffMs(attempt: number) {
-  const exponent = Math.max(0, attempt - 1);
-  const delay = RETRY_BASE_DELAY_MS * Math.pow(2, exponent);
-  return Math.min(RETRY_MAX_DELAY_MS, delay);
 }
 
 void ingestionQueueStore.ready().then(async () => {

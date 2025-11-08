@@ -3,9 +3,7 @@ import path from 'node:path';
 import pdfParse from 'pdf-parse';
 import mammoth from 'mammoth';
 import type { ExtractionResult } from '@/types/text-extractor';
-
-const TEXT_MIME_TYPES = new Set(['text/plain', 'text/csv']);
-const MARKDOWN_MIME_TYPES = new Set(['text/markdown', 'text/x-markdown']);
+import { TEXT_MIME_TYPES, MARKDOWN_MIME_TYPES } from '@/lib/constants/text-extractor';
 
 export const extractTextFromFile = async (
   filePath: string,

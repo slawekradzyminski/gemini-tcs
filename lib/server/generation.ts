@@ -3,51 +3,11 @@ import type { TestCaseCard } from '@/types/client';
 import type { DocumentContext, StreamOptions, StreamResult } from '@/types/generation';
 import { TestCaseCardSchema } from '@/schemas/client';
 import { ModelResponseSchema } from '@/schemas/generation';
+import { MODEL_NAME, RESPONSE_SCHEMA, SYSTEM_INSTRUCTION, RESPONSE_SCHEMA_PROMPT } from '@/lib/constants/generation';
+import { extractTextFromChunk, coerceJson } from '@/lib/utils/gemini';
 import { getGeminiClient } from '@/lib/server/file-search';
 import type { UploadLedger } from '@/lib/server/uploads';
 import type { GenerateContentResponseUsageMetadata } from '@google/genai';
-
-const MODEL_NAME = 'models/gemini-2.5-flash';
-
-const RESPONSE_SCHEMA = {
-  type: 'object',
-  properties: {
-    cards: {
-      type: 'array',
-      minItems: 3,
-      items: {
-        type: 'object',
-        properties: {
-          id: { type: 'string' },
-          title: { type: 'string' },
-          priority: { type: 'string', enum: ['P0', 'P1', 'P2'] },
-          risk: { type: 'string', enum: ['Low', 'Medium', 'High'] },
-          steps: {
-            type: 'array',
-            minItems: 3,
-            items: { type: 'string' },
-          },
-          expected: { type: 'string' },
-          citations: {
-            type: 'array',
-            items: { type: 'string' },
-          },
-        },
-        required: ['title', 'priority', 'risk', 'steps', 'expected'],
-      },
-    },
-  },
-  required: ['cards'],
-} as const;
-
-const SYSTEM_INSTRUCTION = `You are a QA lead that produces grounded, practical test cases.
-- Always cite the uploaded documents using \\"<fileName>\\" or \\"<fileName>#page=N\\".
-- Prioritize requirements that keep the service alive before exploratory edge cases.
-- Use concise titles and actionable steps (no paragraphs).
-- Map priorities to business impact (P0 = outage, P1 = severe degradation, P2 = nice-to-have).
-- Call out negative paths and validation scenarios when the prompt asks for them.`;
-
-const RESPONSE_SCHEMA_PROMPT = JSON.stringify(RESPONSE_SCHEMA, null, 2);
 
 export async function streamTestCaseGeneration(options: StreamOptions) {
   const ai = getGeminiClient();
@@ -103,21 +63,7 @@ export async function streamTestCaseGeneration(options: StreamOptions) {
   }
 
   return { rawOutput, usage };
-}
-
-const extractTextFromChunk = (chunk: unknown) => {
-  if (!chunk || typeof chunk !== 'object') {
-    return '';
-  }
-  const candidates = (chunk as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> }).candidates;
-  if (!candidates?.length) {
-    return '';
-  }
-  const parts = candidates[0]?.content?.parts ?? [];
-  return parts
-    .map((part) => (typeof part?.text === 'string' ? part.text : ''))
-    .join('');
-}
+};
 
 export const parseCardsFromResponse = (raw: string): TestCaseCard[] => {
   const parsedJson = coerceJson(raw);
@@ -171,19 +117,4 @@ export const summarizeUploadsForPrompt = (ledgers: UploadLedger[]) => {
       originalName: ledger.originalName,
     } satisfies DocumentContext;
   });
-}
-
-const coerceJson = (raw: string) => {
-  const trimmed = raw.trim();
-  try {
-    return JSON.parse(trimmed);
-  } catch (error) {
-    const start = trimmed.indexOf('{');
-    const end = trimmed.lastIndexOf('}');
-    if (start >= 0 && end > start) {
-      const candidate = trimmed.slice(start, end + 1);
-      return JSON.parse(candidate);
-    }
-    throw error;
-  }
 }

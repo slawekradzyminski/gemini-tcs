@@ -4,17 +4,12 @@ import { promises as fs } from 'node:fs';
 import { serverEnv } from '@/lib/env/server';
 import { enqueueIngestionJob } from '@/lib/server/ingestion-queue';
 import { sleep } from '@/lib/utils/sleep';
-
-const MAX_FILE_BYTES = 20 * 1024 * 1024; // 20 MB
-const ALLOWED_MIME_TYPES = new Set([
-  'application/pdf',
-  'application/msword',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'text/plain',
-  'text/markdown',
-]);
-const ALLOWED_EXTENSIONS = new Set(['.pdf', '.doc', '.docx', '.md', '.txt']);
-const METADATA_FILE_NAME = 'metadata.json';
+import {
+  MAX_FILE_BYTES,
+  ALLOWED_MIME_TYPES,
+  ALLOWED_EXTENSIONS,
+  METADATA_FILE_NAME,
+} from '@/lib/constants/uploads';
 
 export const MAX_FILES_PER_REQUEST = 5;
 

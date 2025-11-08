@@ -3,6 +3,7 @@
 import { useMemo, useState, useId } from 'react';
 import type { TestCaseCard } from '@/lib/models/client';
 import { cn } from '@/lib/utils/cn';
+import { buildCsvPayload } from '@/lib/utils/csv';
 
 type ResultsPlaceholderProps = {
   isGenerating: boolean;
@@ -298,24 +299,4 @@ function FilterSelect({ label, value, options, onChange }: FilterSelectProps) {
       </select>
     </label>
   );
-}
-
-function buildCsvPayload(cards: TestCaseCard[]) {
-  const headers = ['Title', 'Priority', 'Risk', 'Expected', 'Citations', 'Steps'];
-  const rows = cards.map((card) => [
-    escapeCsv(card.title),
-    card.priority,
-    card.risk,
-    escapeCsv(card.expected),
-    escapeCsv(card.citations?.join('; ') ?? ''),
-    escapeCsv(card.steps.join(' | ')),
-  ]);
-  return [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
-}
-
-function escapeCsv(value: string) {
-  if (value.includes(',') || value.includes('"') || value.includes('\n')) {
-    return `"${value.replace(/"/g, '""')}"`;
-  }
-  return value;
 }
