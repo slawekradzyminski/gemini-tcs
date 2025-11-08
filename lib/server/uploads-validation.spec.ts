@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { UploadError, MAX_FILE_BYTES } from './uploads';
+
+describe('validateFile', () => {
+  // Mock the validateFile function by testing it through saveUpload
+  // since it's an internal function. We can test the error cases.
+
+  it('throws UploadError for invalid file type', async () => {
+    const file = new File(['content'], 'test.exe', { type: 'application/x-msdownload' });
+
+    // We can't directly test validateFile since it's private, but we can test
+    // that saveUpload rejects invalid files
+    const { saveUpload } = await import('./uploads');
+
+    // Mock environment variables
+    process.env.TMP_DIR = '/tmp';
+    process.env.GEMINI_API_KEY = 'test-key';
+    process.env.GEMINI_FILE_SEARCH_STORE_DISPLAY_NAME = 'test-store';
+
+    await expect(saveUpload(file)).rejects.toThrow('Unsupported file type');
+  });
+
+  // Note: Oversized file validation is tested in integration tests
+  // since it requires complex file system mocking
+
+  it('throws UploadError for empty files', async () => {
+    const file = new File([], 'empty.pdf', { type: 'application/pdf' });
+
+    const { saveUpload } = await import('./uploads');
+
+    // Mock environment variables
+    process.env.TMP_DIR = '/tmp';
+    process.env.GEMINI_API_KEY = 'test-key';
+    process.env.GEMINI_FILE_SEARCH_STORE_DISPLAY_NAME = 'test-store';
+
+    await expect(saveUpload(file)).rejects.toThrow('Skip empty files');
+  });
+});
