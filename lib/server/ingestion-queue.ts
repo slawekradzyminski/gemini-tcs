@@ -9,33 +9,38 @@ import {
 
 const processingQueue = new Set<string>();
 let isProcessing = false;
+let currentRun: Promise<void> | null = null;
 
 export function enqueueIngestionJob(uploadId: string) {
   if (!processingQueue.has(uploadId)) {
     processingQueue.add(uploadId);
   }
-  void processQueue();
+  return processQueue();
 }
 
-async function processQueue() {
+async function processQueue(): Promise<void> {
   if (isProcessing) {
-    return;
+    return currentRun ?? Promise.resolve();
   }
   isProcessing = true;
-  try {
-    while (processingQueue.size > 0) {
-      const [next] = processingQueue;
-      if (!next) break;
-      processingQueue.delete(next);
-      try {
-        await ingestUpload(next);
-      } catch (error) {
-        console.error(`Failed to ingest upload ${next}`, error);
+  currentRun = (async () => {
+    try {
+      while (processingQueue.size > 0) {
+        const [next] = processingQueue;
+        if (!next) break;
+        processingQueue.delete(next);
+        try {
+          await ingestUpload(next);
+        } catch (error) {
+          console.error(`Failed to ingest upload ${next}`, error);
+        }
       }
+    } finally {
+      isProcessing = false;
+      currentRun = null;
     }
-  } finally {
-    isProcessing = false;
-  }
+  })();
+  await currentRun;
 }
 
 async function ingestUpload(uploadId: string) {
