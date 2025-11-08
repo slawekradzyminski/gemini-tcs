@@ -1,15 +1,7 @@
 import path from 'node:path';
+import type { DocumentMetadataInput } from '@/types/document-metadata';
 
-export type DocumentMetadataInput = {
-  originalName: string;
-  mimeType: string;
-  checksum: string;
-  chunkCount: number;
-  adapter: string;
-  createdAt?: string;
-};
-
-export function buildDocumentMetadata(input: DocumentMetadataInput) {
+export const buildDocumentMetadata = (input: DocumentMetadataInput) => {
   return {
     doc_type: inferDocumentType(input.mimeType, input.originalName),
     doc_version: input.createdAt ?? new Date().toISOString(),
@@ -21,7 +13,7 @@ export function buildDocumentMetadata(input: DocumentMetadataInput) {
   };
 }
 
-function inferDocumentType(mimeType: string, originalName: string) {
+const inferDocumentType = (mimeType: string, originalName: string) => {
   const normalizedMime = mimeType.toLowerCase();
   if (normalizedMime.includes('pdf')) return 'pdf';
   if (normalizedMime.includes('word') || normalizedMime.includes('docx')) return 'docx';

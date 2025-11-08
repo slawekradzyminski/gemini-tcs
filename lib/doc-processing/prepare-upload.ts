@@ -1,25 +1,11 @@
 import path from 'node:path';
 import { promises as fs } from 'node:fs';
-import { chunkText, DEFAULT_CHUNK_CONFIG, type ChunkConfig } from '@/lib/doc-processing/chunk-text';
+import { chunkText, DEFAULT_CHUNK_CONFIG } from '@/lib/doc-processing/chunk-text';
 import { buildDocumentMetadata } from '@/lib/doc-processing/document-metadata';
 import { extractTextFromFile } from '@/lib/doc-processing/text-extractor';
+import type { PreparedFile, PrepareOptions } from '@/types/prepare-upload';
 
-export type PreparedFile = {
-  filePath: string;
-  mimeType: string;
-  cleanup?: () => Promise<void>;
-  metadata?: Record<string, string | number>;
-};
-
-type PrepareOptions = {
-  mimeType: string;
-  originalName: string;
-  checksum: string;
-  createdAt?: string;
-  chunkConfig?: ChunkConfig;
-};
-
-export async function prepareFileForIngestion(filePath: string, options: PrepareOptions): Promise<PreparedFile> {
+export const prepareFileForIngestion = async (filePath: string, options: PrepareOptions): Promise<PreparedFile> => {
   const extraction = await extractTextFromFile(filePath, options.mimeType);
 
   if (!extraction) {

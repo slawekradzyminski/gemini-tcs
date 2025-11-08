@@ -24,6 +24,5 @@ export const PROMPT_PRESETS = [
 
 export type PromptPresetId = (typeof PROMPT_PRESETS)[number]['id'];
 
-export function getPromptPresetById(id: PromptPresetId) {
-  return PROMPT_PRESETS.find((preset) => preset.id === id);
-}
+export const getPromptPresetById = (id: PromptPresetId) =>
+  PROMPT_PRESETS.find((preset) => preset.id === id);

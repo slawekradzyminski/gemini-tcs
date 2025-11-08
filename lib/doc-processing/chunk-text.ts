@@ -1,19 +1,11 @@
-export type ChunkConfig = {
-  maxTokensPerChunk: number;
-  maxOverlapTokens: number;
-};
-
-export type ChunkTextResult = {
-  chunks: string[];
-  tokensPerChunk: number[];
-};
+import type { ChunkConfig, ChunkTextResult } from '@/types/chunk-text';
 
 export const DEFAULT_CHUNK_CONFIG: ChunkConfig = {
   maxTokensPerChunk: 400,
   maxOverlapTokens: 40,
 };
 
-export function chunkText(text: string, config: ChunkConfig = DEFAULT_CHUNK_CONFIG): ChunkTextResult {
+export const chunkText = (text: string, config: ChunkConfig = DEFAULT_CHUNK_CONFIG): ChunkTextResult => {
   const normalizedInput = text.replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n');
   const tokenSource = normalizedInput.trim();
   if (!tokenSource) {

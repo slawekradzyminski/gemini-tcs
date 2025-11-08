@@ -6,6 +6,7 @@ import {
 } from '@google/genai';
 import { serverEnv } from '@/lib/env/server';
 import { sleep } from '@/lib/utils/sleep';
+import type { UploadParams } from '@/types/file-search';
 
 const FILE_SEARCH_UPLOAD_TIMEOUT_MS = 4 * 60 * 1000; // 4 minutes
 const FILE_SEARCH_POLL_INTERVAL_MS = 1500;
@@ -13,7 +14,7 @@ const FILE_SEARCH_POLL_INTERVAL_MS = 1500;
 let client: GoogleGenAI | null = null;
 let cachedStoreName: string | null = null;
 
-export function getGeminiClient() {
+export const getGeminiClient = () => {
   if (!serverEnv.GEMINI_API_KEY) {
     throw new Error('GEMINI_API_KEY is not configured. Run scripts/validate-env.js.');
   }
@@ -21,9 +22,9 @@ export function getGeminiClient() {
     client = new GoogleGenAI({ apiKey: serverEnv.GEMINI_API_KEY });
   }
   return client;
-}
+};
 
-export async function getDefaultFileSearchStoreName(): Promise<string> {
+export const getDefaultFileSearchStoreName = async (): Promise<string> => {
   if (cachedStoreName) {
     return cachedStoreName;
   }
@@ -51,16 +52,9 @@ export async function getDefaultFileSearchStoreName(): Promise<string> {
   throw new Error(
     `No File Search store found with display name "${displayName}". Run scripts/file-search-store.js ensure.`
   );
-}
-
-type UploadParams = {
-  filePath: string;
-  mimeType: string;
-  displayName: string;
-  metadata?: Record<string, string | number>;
 };
 
-export async function uploadFileToDefaultStore(params: UploadParams) {
+export const uploadFileToDefaultStore = async (params: UploadParams) => {
   const storeName = await getDefaultFileSearchStoreName();
   const documentName = await uploadFileToStore(storeName, params);
   return {
@@ -68,9 +62,9 @@ export async function uploadFileToDefaultStore(params: UploadParams) {
     fileSearchStoreName: storeName,
     documentDisplayName: params.displayName,
   };
-}
+};
 
-async function uploadFileToStore(storeName: string, params: UploadParams): Promise<string> {
+const uploadFileToStore = async (storeName: string, params: UploadParams): Promise<string> => {
   const ai = getGeminiClient();
   const operation = await ai.fileSearchStores.uploadToFileSearchStore({
     fileSearchStoreName: storeName,
@@ -85,9 +79,9 @@ async function uploadFileToStore(storeName: string, params: UploadParams): Promi
   const documentName = await waitForUploadOperation(operation);
   await waitForDocumentActive(documentName);
   return documentName;
-}
+};
 
-async function waitForUploadOperation(operation: UploadToFileSearchStoreOperation) {
+const waitForUploadOperation = async (operation: UploadToFileSearchStoreOperation) => {
   const ai = getGeminiClient();
   const startedAt = Date.now();
   let current = operation;
@@ -109,9 +103,9 @@ async function waitForUploadOperation(operation: UploadToFileSearchStoreOperatio
     throw new Error('File Search upload did not return a document name.');
   }
   return documentName;
-}
+};
 
-async function waitForDocumentActive(documentName: string) {
+const waitForDocumentActive = async (documentName: string) => {
   const ai = getGeminiClient();
   const startedAt = Date.now();
 
@@ -128,9 +122,9 @@ async function waitForDocumentActive(documentName: string) {
     }
     await sleep(FILE_SEARCH_POLL_INTERVAL_MS);
   }
-}
+};
 
-function toCustomMetadata(metadata?: Record<string, string | number>): CustomMetadata[] | undefined {
+const toCustomMetadata = (metadata?: Record<string, string | number>): CustomMetadata[] | undefined => {
   if (!metadata) {
     return undefined;
   }

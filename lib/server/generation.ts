@@ -1,9 +1,11 @@
 import crypto from 'node:crypto';
-import { TestCaseCardSchema, type TestCaseCard } from '@/lib/models/client';
+import type { TestCaseCard } from '@/types/client';
+import type { DocumentContext, StreamOptions, StreamResult } from '@/types/generation';
+import { TestCaseCardSchema } from '@/schemas/client';
+import { ModelResponseSchema } from '@/schemas/generation';
 import { getGeminiClient } from '@/lib/server/file-search';
 import type { UploadLedger } from '@/lib/server/uploads';
 import type { GenerateContentResponseUsageMetadata } from '@google/genai';
-import { z } from 'zod';
 
 const MODEL_NAME = 'models/gemini-2.5-flash';
 
@@ -46,23 +48,6 @@ const SYSTEM_INSTRUCTION = `You are a QA lead that produces grounded, practical 
 - Call out negative paths and validation scenarios when the prompt asks for them.`;
 
 const RESPONSE_SCHEMA_PROMPT = JSON.stringify(RESPONSE_SCHEMA, null, 2);
-
-const ModelResponseSchema = z.object({
-  cards: TestCaseCardSchema.extend({ id: z.string().optional() }).array(),
-});
-
-type DocumentContext = {
-  documentName: string;
-  originalName: string;
-};
-
-type StreamOptions = {
-  instruction: string;
-  presetLabel?: string;
-  documents: DocumentContext[];
-  fileSearchStoreName: string;
-  onTextChunk?: (text: string) => void;
-};
 
 export async function streamTestCaseGeneration(options: StreamOptions) {
   const ai = getGeminiClient();
@@ -120,7 +105,7 @@ export async function streamTestCaseGeneration(options: StreamOptions) {
   return { rawOutput, usage };
 }
 
-function extractTextFromChunk(chunk: unknown) {
+const extractTextFromChunk = (chunk: unknown) => {
   if (!chunk || typeof chunk !== 'object') {
     return '';
   }
@@ -134,7 +119,7 @@ function extractTextFromChunk(chunk: unknown) {
     .join('');
 }
 
-export function parseCardsFromResponse(raw: string): TestCaseCard[] {
+export const parseCardsFromResponse = (raw: string): TestCaseCard[] => {
   const parsedJson = coerceJson(raw);
   const validation = ModelResponseSchema.safeParse(parsedJson);
   if (!validation.success) {
@@ -147,7 +132,7 @@ export function parseCardsFromResponse(raw: string): TestCaseCard[] {
   }));
 }
 
-export function buildDocumentSummary(documents: DocumentContext[]) {
+export const buildDocumentSummary = (documents: DocumentContext[]) => {
   if (documents.length === 0) {
     return 'No documents were provided.';
   }
@@ -156,7 +141,7 @@ export function buildDocumentSummary(documents: DocumentContext[]) {
     .join('\n');
 }
 
-function buildPrompt(options: StreamOptions) {
+const buildPrompt = (options: StreamOptions) => {
   const summary = buildDocumentSummary(options.documents);
   const preset = options.presetLabel ? `Preset guidance: ${options.presetLabel}.` : '';
   return `Generate structured QA test cases from the following instruction.
@@ -176,7 +161,7 @@ Respond ONLY with minified JSON that validates against this schema. Do not inclu
 ${RESPONSE_SCHEMA_PROMPT}`;
 }
 
-export function summarizeUploadsForPrompt(ledgers: UploadLedger[]) {
+export const summarizeUploadsForPrompt = (ledgers: UploadLedger[]) => {
   return ledgers.map((ledger) => {
     if (!ledger.ingestion.documentName) {
       throw new Error(`Upload ${ledger.uploadId} is missing a File Search document reference.`);
@@ -188,12 +173,7 @@ export function summarizeUploadsForPrompt(ledgers: UploadLedger[]) {
   });
 }
 
-export type StreamResult = {
-  rawOutput: string;
-  usage?: GenerateContentResponseUsageMetadata;
-};
-
-function coerceJson(raw: string) {
+const coerceJson = (raw: string) => {
   const trimmed = raw.trim();
   try {
     return JSON.parse(trimmed);
