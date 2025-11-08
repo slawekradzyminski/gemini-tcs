@@ -11,7 +11,6 @@
 - [ ] Build upload surface:
   - [x] Drag-and-drop multi-file zone with validation (size cap, MIME filter, checksum logging).
   - [x] Prompt editor with guided default text plus fully freeform entry (presets removed).
-  - [x] Follow-up composer that shows conversation history + citations.
 - [x] Define typed client-side models (prompt drafts, upload artifacts, streamed test case cards) with Zod validators reused by API routes.
 - [ ] Results view:
   - [x] Streaming response panel with schema-validated cards.
@@ -45,9 +44,6 @@
   - Ensures files are ingested and ready before calling Gemini.
   - Calls `gemini-2.5-flash` with `fileSearch` tool configuration, metadata filters, and `thinkingConfig`.
   - Streams response chunks to the client, enforcing schema validation and JSON card assembly.
-- [ ] Follow-up orchestration:
-  - Persist short conversation transcript + store metadata.
-  - Rebuild prompts with previous turns, thinking budget, and metadata filters (e.g., `doc_type="manual"`).
 
 ## 6. Observability & Controls
 - [ ] Capture usage metrics: prompt/response token counts, thinking tokens, cached tokens, File Search operations, latency percentiles.

@@ -21,13 +21,12 @@ AI-assisted web experience for deriving structured test cases from product docum
 3. Backend cleans the uploads (text extraction, dedup, optional chunking), ensures a File Search Store exists (creates one with `fileSearchStores.create` when needed), and batches file ingestion via `uploadToFileSearchStore` so indexing completes before generation.
 4. On "Generate Test Cases", backend crafts a structured prompt (formatting guidelines, priority levels, etc.) and calls `gemini-2.5-flash` with a `fileSearch` tool config that points to the store (plus optional metadata filters).
 5. Gemini response is normalized into a typed schema (e.g., title, steps, expected result, coverage tags) and streamed back to the UI for display/export.
-6. Users can issue follow-up prompts; the backend replays prior turns plus existing file references so Gemini stays grounded on the uploaded material while honoring token budgets.
+6. Users can issue follow-up prompts; the backend reuses the existing File Search store references so Gemini stays grounded on the uploaded material while honoring token budgets.
 
-### Model Strategy & Conversational UX
+### Model Strategy
 - **Generation default**: Use `gemini-2.5-flash` for all first-pass reasoning. The Gemini models guide + pricing tables list a 1,048,576-token input window, 65,536-token output window, and pricing of $0.15 per 1M input tokens, $0.60 per 1M non-thinking output tokens, and $3.50 per 1M thinking tokens, making it ideal for fast iterations with budget control.
 - **Thinking budgets**: Set a sensible `thinking_budget` (e.g., 1024 tokens) via `thinking_config` on each `generate_content` call so we can trade accuracy vs. spend and log `response.usage_metadata.thoughts_token_count`.
 - **Implicit caching**: Monitor `cached_content_token_count` to see when repeated chunks are served from cache, automatically lowering billable tokens per the 2.5 docs.
-- **Follow-up orchestration**: Store the last few user/assistant turns plus Gemini File Search store metadata in a conversation thread. On new questions, rebuild the prompt with (a) the latest user request, (b) the same store references (and metadata filters if needed), and (c) an abbreviated transcript so testers can probe gaps without re-uploading documents.
 - **Fallback path**: Allow power users to switch to `gemini-2.5-pro-preview-06-05` when they need deeper tool use, higher accuracy, or long-running reasoning; both models share the same interface, so the upgrade is a config toggle.
 
 ## Key Features
@@ -39,7 +38,6 @@ AI-assisted web experience for deriving structured test cases from product docum
 - Structured test case output (JSON + human-readable cards, CSV export).
 - Streaming feature summary + objectives plan precede each batch of structured test cards so reviewers see intent before steps.
 - Extensible plugin layer for future Jira/xTest integration without blocking the initial release.
-- Conversational follow-up prompts so testers can iteratively refine scenarios without re-uploading context.
 
 ## Project Structure (proposed)
 ```
@@ -173,11 +171,10 @@ The Gemini API File Search tool (see “Gemini API File Search: A Web Developer 
 - Polish UX (loading states, exports, sample prompts) and add analytics to learn how teams use the generator.
 
 ## Product Narrative (Article-Style Recap)
-- Building the Gemini Test Case Generator shrinks the distance between raw requirement docs and actionable QA coverage. By leaning on Gemini 2.5 Flash plus File Search, testers work in a conversational loop rather than issuing one-off prompts.
+- Building the Gemini Test Case Generator shrinks the distance between raw requirement docs and actionable QA coverage. By leaning on Gemini 2.5 Flash plus File Search, testers iterate quickly without constantly re-authoring prompts from scratch.
 - File Search's 1,048,576-token context window and automatic chunking mean we can ingest full PDFs, DOCX, and Markdown drops without manually slicing them; thinking budgets (default 1024 tokens) ensure deeper reasoning stays predictable while the pricing table ($0.15 input / $0.60 non-thinking output / $3.50 thinking output) keeps finance in the loop.
 - Product flow: Upload files → Gemini indexes them via File Search → the orchestrator runs grounded generation that returns schema-conformant test cases with traceability to each source doc → the UI streams results, allows follow-up questions, and supports exports (JSON/CSV, Jira-ready text).
-- Follow-up prompts keep a rolling transcript plus store metadata so testers can ask for negative tests, regression scopes, or edge-case coverage without re-uploading documents. Implicit caching plus metadata filters (e.g., `doc_type="manual"`) make these iterations cheap and targeted.
-- Upcoming focus: finalize the Next.js scaffolding, land the document processing + ingestion path, implement the File Search-backed generation service, and add analytics/guardrails so we can observe how teams use the conversational workflow.
+- Upcoming focus: finalize the Next.js scaffolding, land the document processing + ingestion path, implement the File Search-backed generation service, and add analytics/guardrails so we can observe how teams use the workflow.
 
 ## Local Development
 
