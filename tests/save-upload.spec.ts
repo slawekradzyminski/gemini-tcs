@@ -23,18 +23,18 @@ afterEach(async () => {
 
 describe('saveUpload', () => {
   it('persists files to TMP_DIR and writes metadata', async () => {
-    const module = await import('@/lib/server/uploads');
+    const uploadsModule = await import('@/lib/server/uploads');
     const fileContents = 'hello world';
     const file = new File([fileContents], 'notes.md', { type: 'text/markdown' });
     const buffer = Buffer.from(fileContents);
     (file as File & { arrayBuffer?: () => Promise<ArrayBuffer> }).arrayBuffer = async () =>
       buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength);
 
-    const saved = await module.saveUpload(file);
+    const saved = await uploadsModule.saveUpload(file);
     expect(saved.name).toBe('notes.md');
     expect(saved.status).toBe('ready');
 
-    const ledger = await module.readUploadLedger(saved.id);
+    const ledger = await uploadsModule.readUploadLedger(saved.id);
     expect(ledger.originalName).toBe('notes.md');
 
     const storedContents = await fs.readFile(

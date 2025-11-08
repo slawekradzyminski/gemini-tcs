@@ -5,6 +5,10 @@ const uploadMock = vi.fn();
 const operationsGetMock = vi.fn();
 const documentsGetMock = vi.fn();
 
+vi.mock('@/lib/utils/sleep', () => ({
+  sleep: () => Promise.resolve(),
+}));
+
 vi.mock('@google/genai', () => {
   class FakeGoogleGenAI {
     fileSearchStores = {
