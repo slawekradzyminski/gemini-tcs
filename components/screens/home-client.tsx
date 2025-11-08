@@ -24,6 +24,8 @@ export function HomeClient() {
   const [instruction, setInstruction] = useState(DEFAULT_PROMPT);
   const [uploads, setUploads] = useState<UploadArtifact[]>([]);
   const [cards, setCards] = useState<TestCaseCard[]>([]);
+  const [featureSummary, setFeatureSummary] = useState<string | null>(null);
+  const [testObjectives, setTestObjectives] = useState<string[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -90,6 +92,8 @@ export function HomeClient() {
     abortControllerRef.current = controller;
 
     setCards([]);
+    setFeatureSummary(null);
+    setTestObjectives([]);
     setStatusMessage('Preparing request…');
     setGenerationError(null);
     setLivePreview('');
@@ -130,6 +134,16 @@ export function HomeClient() {
           case 'delta':
             if (typeof event.text === 'string') {
               setLivePreview((prev) => prev + event.text);
+            }
+            break;
+          case 'plan':
+            if (typeof event.summary === 'string') {
+              setFeatureSummary(event.summary);
+            }
+            if (Array.isArray(event.objectives)) {
+              setTestObjectives(
+                event.objectives.filter((objective): objective is string => typeof objective === 'string')
+              );
             }
             break;
           case 'card':
@@ -282,6 +296,8 @@ export function HomeClient() {
         statusMessage={statusMessage}
         livePreview={livePreview}
         error={generationError}
+        summary={featureSummary}
+        objectives={testObjectives}
       />
 
       <FollowUpComposer

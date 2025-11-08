@@ -139,17 +139,29 @@ export async function streamTestCaseGeneration(options: StreamOptions): Promise<
   return { rawOutput, usage };
 };
 
-export const parseCardsFromResponse = (raw: string): TestCaseCard[] => {
+export type ParsedModelResponse = {
+  summary: string;
+  objectives: string[];
+  cards: TestCaseCard[];
+};
+
+export const parseModelResponse = (raw: string): ParsedModelResponse => {
   const parsedJson = coerceJson(raw);
   const validation = ModelResponseSchema.safeParse(parsedJson);
   if (!validation.success) {
     throw new Error('Model response failed schema validation.');
   }
 
-  return validation.data.cards.map((card, index) => ({
+  const cards = validation.data.cards.map((card, index) => ({
     ...card,
     id: card.id ?? `card-${crypto.randomUUID()}-${index}`,
   }));
+
+  return {
+    summary: validation.data.summary,
+    objectives: validation.data.objectives,
+    cards,
+  };
 }
 
 export const buildDocumentSummary = (documents: DocumentContext[]) => {
@@ -165,6 +177,8 @@ const buildPrompt = (options: StreamOptions) => {
   const summary = buildDocumentSummary(options.documents);
   return `Generate structured QA test cases from the following instruction.
 Instruction: ${options.instruction}
+First, craft a concise feature summary (<= 120 words) grounded strictly in the uploaded documents.
+Next, list 3-6 ordered test objectives that explain the QA strategy (why each test area matters) before enumerating detailed cases.
 Consider which smoke, regression, and negative scenarios matter most based on the uploaded docs, and fill any obvious gaps even if the instruction is brief.
 Uploaded documents (reference them in citations):\n${summary}
 

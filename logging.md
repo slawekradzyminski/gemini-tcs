@@ -14,7 +14,7 @@
     name/topK, temperature, thinkingBudget, and any user/session identifiers already attached to the API
     call.
   - Response: every chunk’s `chunk.candidates`, tool calls, token usage, and the final JSON that
-    `parseCardsFromResponse` validates so regressions can be diffed later.
+    `parseModelResponse` validates so regressions can be diffed later.
 
 • Implementation Mechanics
 

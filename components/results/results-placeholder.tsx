@@ -11,6 +11,8 @@ type ResultsPlaceholderProps = {
   statusMessage?: string | null;
   livePreview?: string;
   error?: string | null;
+  summary?: string | null;
+  objectives?: string[];
 };
 
 const PRIORITY_OPTIONS: Array<TestCaseCard['priority']> = ['P0', 'P1', 'P2'];
@@ -22,6 +24,8 @@ export function ResultsPlaceholder({
   statusMessage,
   livePreview,
   error,
+  summary,
+  objectives = [],
 }: ResultsPlaceholderProps) {
   const [priorityFilter, setPriorityFilter] = useState<'all' | TestCaseCard['priority']>('all');
   const [riskFilter, setRiskFilter] = useState<'all' | TestCaseCard['risk']>('all');
@@ -56,6 +60,8 @@ export function ResultsPlaceholder({
   }, [isGenerating, previewPreference, cards.length]);
 
   const showEmpty = cards.length === 0;
+  const hasPlan = Boolean(summary) || objectives.length > 0;
+  const showEmptyState = showEmpty && !hasPlan;
 
   const handleExport = (format: 'json' | 'csv') => {
     if (!filteredCards.length) return;
@@ -114,6 +120,34 @@ export function ResultsPlaceholder({
       {statusMessage && <p className="mt-4 text-xs text-slate-400">{statusMessage}</p>}
       {error && <p className="mt-4 text-sm text-rose-300">{error}</p>}
 
+      {hasPlan && (
+        <div className="mt-6 space-y-4 rounded-2xl border border-white/5 bg-slate-950/60 p-5">
+          {summary && (
+            <div>
+              <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-300">
+                Feature summary
+              </h3>
+              <p className="mt-2 text-sm text-slate-100">{summary}</p>
+            </div>
+          )}
+          {objectives.length > 0 && (
+            <div>
+              <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-300">
+                Test objectives
+              </h3>
+              <ol className="mt-2 space-y-1 text-sm text-slate-100">
+                {objectives.map((objective, index) => (
+                  <li key={`${objective}-${index}`} className="flex gap-2">
+                    <span className="font-semibold text-emerald-300">{index + 1}.</span>
+                    <span className="flex-1">{objective}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+        </div>
+      )}
+
       {!showEmpty && (
         <div className="mt-6 flex flex-wrap gap-4">
           <FilterSelect
@@ -161,7 +195,7 @@ export function ResultsPlaceholder({
         </div>
       )}
 
-      {showEmpty && (
+      {showEmptyState && (
         <div className="mt-8 rounded-xl border border-dashed border-white/10 p-6 text-center text-sm text-slate-400">
           Upload docs + provide a prompt to preview streaming responses from Gemini.
         </div>
@@ -229,7 +263,7 @@ export function ResultsPlaceholder({
               </div>
               <div className="mt-4 text-sm text-slate-200">
                 <p className="font-semibold text-slate-300">Expected</p>
-                <p className="text-slate-100">{card.expected}</p>
+                <p className="text-slate-100">{stripCitationParentheses(card.expected)}</p>
               </div>
               <div className="mt-4 text-xs text-slate-400">
                 {card.citations && card.citations.length > 0 ? (
@@ -300,3 +334,10 @@ function FilterSelect({ label, value, options, onChange }: FilterSelectProps) {
     </label>
   );
 }
+
+const stripCitationParentheses = (value: string) => {
+  if (!value) {
+    return value;
+  }
+  return value.replace(/\s*\([^)]*\)\s*$/g, '').trim();
+};

@@ -35,7 +35,7 @@ AI-assisted web experience for deriving structured test cases from product docum
 - Managed Gemini File Search stores for uploads, including concurrent ingestion, metadata tagging, and retention controls.
 - Optional chunking/splitting parameters before uploading so large docs stay within per-file limits without custom embeddings.
 - Structured test case output (JSON + human-readable cards, CSV export).
-- Built-in prompt templates to standardize tone, coverage depth, and acceptance criteria mapping.
+- Streaming feature summary + objectives plan precede each batch of structured test cards so reviewers see intent before steps.
 - Extensible plugin layer for future Jira/xTest integration without blocking the initial release.
 - Conversational follow-up prompts so testers can iteratively refine scenarios without re-uploading context.
 

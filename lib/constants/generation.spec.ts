@@ -28,7 +28,8 @@ describe('RESPONSE_SCHEMA', () => {
   it('defines cards as array with minimum items', () => {
     const cardsProperty = RESPONSE_SCHEMA.properties.cards;
     expect(cardsProperty.type).toBe('array');
-    expect(cardsProperty.minItems).toBe(3);
+    expect(cardsProperty.minItems).toBe(5);
+    expect(cardsProperty.maxItems).toBe(10);
   });
 
   it('defines proper card item schema', () => {
@@ -37,6 +38,12 @@ describe('RESPONSE_SCHEMA', () => {
     expect(cardItem.required).toEqual(['title', 'priority', 'risk', 'steps', 'expected']);
     expect(cardItem.properties.priority.enum).toEqual(['P0', 'P1', 'P2']);
     expect(cardItem.properties.risk.enum).toEqual(['Low', 'Medium', 'High']);
+  });
+
+  it('defines summary and objectives metadata', () => {
+    expect(RESPONSE_SCHEMA.properties.summary.type).toBe('string');
+    expect(RESPONSE_SCHEMA.properties.objectives.type).toBe('array');
+    expect(RESPONSE_SCHEMA.properties.objectives.minItems).toBe(3);
   });
 });
 

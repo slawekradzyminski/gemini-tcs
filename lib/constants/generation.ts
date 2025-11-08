@@ -3,9 +3,25 @@ export const MODEL_NAME = 'models/gemini-2.5-flash';
 export const RESPONSE_SCHEMA = {
   type: 'object',
   properties: {
-    cards: {
+    summary: {
+      type: 'string',
+      minLength: 40,
+      description: 'Short overview of the feature and scope referenced by the documents.',
+    },
+    objectives: {
       type: 'array',
       minItems: 3,
+      maxItems: 8,
+      items: {
+        type: 'string',
+        minLength: 8,
+      },
+      description: 'Ordered list of QA objectives that map the feature summary to testing goals.',
+    },
+    cards: {
+      type: 'array',
+      minItems: 5,
+      maxItems: 10,
       items: {
         type: 'object',
         properties: {
@@ -28,7 +44,7 @@ export const RESPONSE_SCHEMA = {
       },
     },
   },
-  required: ['cards'],
+  required: ['summary', 'objectives', 'cards'],
 } as const;
 
 export const SYSTEM_INSTRUCTION = `You are a QA lead that produces grounded, practical test cases.

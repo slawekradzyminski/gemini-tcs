@@ -11,7 +11,7 @@ describe('ResultsPlaceholder', () => {
     priority: 'P0',
     risk: 'High',
     steps: ['one'],
-    expected: 'done',
+    expected: 'done (api-docs.json#page=1)',
     citations: ['doc.pdf'],
   };
 
@@ -30,6 +30,24 @@ describe('ResultsPlaceholder', () => {
     expect(screen.getByText('{"cards":[]}')).toBeInTheDocument();
   });
 
+  it('shows feature summary and objectives when provided', () => {
+    render(
+      <ResultsPlaceholder
+        isGenerating={false}
+        cards={[]}
+        statusMessage={null}
+        livePreview=""
+        summary="Platform billing touches checkout and invoices."
+        objectives={['Protect checkout availability', 'Validate pro-rated invoices']}
+      />
+    );
+
+    expect(screen.getByText(/Feature summary/i)).toBeInTheDocument();
+    expect(screen.getByText(/Platform billing/)).toBeInTheDocument();
+    expect(screen.getByText(/Test objectives/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Upload docs/i)).not.toBeInTheDocument();
+  });
+
   it('shows cards, filters, and citation indicators when provided', () => {
     render(
       <ResultsPlaceholder isGenerating cards={[baseCard]} statusMessage={null} livePreview="" />
@@ -40,7 +58,7 @@ describe('ResultsPlaceholder', () => {
     expect(screen.getByText(baseCard.title)).toBeInTheDocument();
     expect(screen.getAllByText('P0')[0]).toBeInTheDocument();
     expect(screen.getAllByText('High')[0]).toBeInTheDocument();
-    expect(screen.getByText(baseCard.expected)).toBeInTheDocument();
+    expect(screen.getByText('done')).toBeInTheDocument();
     expect(screen.getByText('doc.pdf')).toBeInTheDocument();
   });
 

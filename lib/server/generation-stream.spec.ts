@@ -1,16 +1,20 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
 const chunkText = JSON.stringify({
-  cards: [
-    {
-      id: 'card-9',
-      title: 'Ensure service responds',
-      priority: 'P0',
-      risk: 'Low',
-      steps: ['Ping'],
-      expected: 'Success',
-    },
+  summary: 'Service health requires robust smoke, regression, and negative coverage.',
+  objectives: [
+    'Validate core uptime indicators stay green across API + UI.',
+    'Ensure regressions do not reappear in deployment workflows.',
+    'Probe negative paths for deployment rollbacks.',
   ],
+  cards: Array.from({ length: 5 }, (_, index) => ({
+    id: `card-${index + 1}`,
+    title: `Ensure service responds ${index + 1}`,
+    priority: 'P0',
+    risk: 'Low',
+    steps: ['Ping service endpoint', 'Inspect logs', 'Validate response payload'],
+    expected: 'Success',
+  })),
 });
 
 const streamChunks = [
@@ -44,7 +48,7 @@ beforeEach(() => {
 
 describe('streamTestCaseGeneration', () => {
   it('streams raw text and returns usage metadata', async () => {
-    const { streamTestCaseGeneration, parseCardsFromResponse } = await import('@/lib/server/generation');
+    const { streamTestCaseGeneration, parseModelResponse } = await import('@/lib/server/generation');
 
     const deltas: string[] = [];
     const result = await streamTestCaseGeneration({
@@ -56,8 +60,10 @@ describe('streamTestCaseGeneration', () => {
     });
 
     expect(deltas).toHaveLength(1);
-    const cards = parseCardsFromResponse(result.rawOutput);
-    expect(cards[0]).toMatchObject({ id: 'card-9', title: 'Ensure service responds' });
+    const parsed = parseModelResponse(result.rawOutput);
+    expect(parsed.summary).toContain('Service health');
+    expect(parsed.objectives).toHaveLength(3);
+    expect(parsed.cards[0]).toMatchObject({ id: 'card-1', title: 'Ensure service responds 1' });
     expect(result.usage?.promptTokenCount).toBe(1);
   });
 });

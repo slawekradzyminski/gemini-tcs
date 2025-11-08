@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { GenerateRequestSchema } from '@/lib/models/client';
 import {
-  parseCardsFromResponse,
+  parseModelResponse,
   streamTestCaseGeneration,
   summarizeUploadsForPrompt,
 } from '@/lib/server/generation';
@@ -61,8 +61,9 @@ export async function POST(request: Request) {
           onTextChunk: (text) => push({ type: 'delta', text }),
         });
 
-        const cards = parseCardsFromResponse(result.rawOutput);
-        cards.forEach((card) => push({ type: 'card', card }));
+        const parsed = parseModelResponse(result.rawOutput);
+        push({ type: 'plan', summary: parsed.summary, objectives: parsed.objectives });
+        parsed.cards.forEach((card) => push({ type: 'card', card }));
         push({ type: 'done', usage: result.usage });
         controller.close();
       } catch (error) {
