@@ -20,10 +20,10 @@
   - [x] Hide or summarize the verbose live preview once cards have streamed in.
 
 ## 3. Document Processing Pipeline
-- [ ] Implement `lib/doc-processing/`:
-  - Text extraction adapters (PDF, DOCX, Markdown) with consistent normalization.
-  - Optional chunking helpers (configurable `maxTokensPerChunk`, `maxOverlapTokens`).
-  - Metadata tagging (doc type, version, checksum) for later filtering.
+- [x] Implement `lib/doc-processing/`:
+  - [x] Text extraction adapters (PDF, DOCX, Markdown) with consistent normalization.
+  - [x] Optional chunking helpers (configurable `maxTokensPerChunk`, `maxOverlapTokens`).
+  - [x] Metadata tagging (doc type, version, checksum) for later filtering.
 - [ ] Temporary storage flow:
   - [x] Upload → sanitized temp directory via Next.js API route + metadata ledger.
   - [x] Enqueue File Search ingestion job.

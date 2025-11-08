@@ -206,12 +206,14 @@ The Gemini API File Search tool (see “Gemini API File Search: A Web Developer 
 - `npm run lint` enforces Next.js + ESLint flat-config rules across the repo.
 - Tailwind scans `app/`, `components/`, and `lib/` (see `tailwind.config.js`) so utility classes declared in those folders are safelisted automatically.
 - TypeScript uses `@/` absolute imports via `tsconfig.json` to reference anything under the project root (e.g., `@/lib/models/client`).
+- `./run_regression.sh` runs lint, executes `vitest --coverage`, and fails if statement coverage dips below 80% so we can hand work back with a single command.
 
 ### Document Upload API
 - `POST /api/uploads` accepts `multipart/form-data` via the `files` field (up to 5 files per request).
 - Each file is validated (20MB limit + PDF/DOC/DOCX/Markdown/Text MIME filter), hashed, and written to a unique directory within `TMP_DIR/<uploadId>/`.
 - Metadata is persisted alongside the file (`metadata.json`) containing checksum + original name so later processing stages can locate and ingest the content. The ledger now tracks ingestion status (`pending → processing → ready/failed`), attempt counts, and timestamps for the latest success/failure so retries are observable.
-- A server-side ingestion queue (`lib/server/ingestion-queue.ts`) persists pending jobs to `TMP_DIR/ingestion-queue.json`, normalizes text uploads (`lib/doc-processing/prepare-upload.ts`), and streams each file into the configured Gemini File Search store with automatic retries + exponential backoff. Metadata captures the resulting `documentName` so later stages can reference the processed asset even after a server restart.
+- A document-processing pipeline (`lib/doc-processing/`) extracts text from PDF/DOCX/Markdown files, normalizes/cleans up the contents, optionally chunks them (`chunkText`) with configurable token/overlap windows, and tags each artifact with metadata (doc type, checksum, chunk count, adapter). Those metadata fields are passed through to File Search uploads so downstream queries can filter by doc type or version.
+- A server-side ingestion queue (`lib/server/ingestion-queue.ts`) persists pending jobs to `TMP_DIR/ingestion-queue.json`, invokes the doc-processing pipeline (`lib/doc-processing/prepare-upload.ts`), and streams each normalized file into the configured Gemini File Search store with automatic retries + exponential backoff. Metadata captures the resulting `documentName` so later stages can reference the processed asset even after a server restart.
 - The API responds with `UploadArtifact` objects (`id`, `name`, `size`, `type`, `status`) which the client stores for later generation requests. The UI can request generation immediately; the backend blocks until the ingestion ledger reports `ready`.
 - Ensure `TMP_DIR` exists and is writable before running `npm run dev`; files are not auto-cleaned yet, so purge periodically during development.
 

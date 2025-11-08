@@ -122,10 +122,12 @@ async function ingestUpload(job: PersistedQueueJob) {
     attempts: job.attempts,
   });
 
-  const prepared = await prepareFileForIngestion(
-    getStoredFilePath(uploadId, ledger.storedFileName),
-    ledger.mimeType
-  );
+  const prepared = await prepareFileForIngestion(getStoredFilePath(uploadId, ledger.storedFileName), {
+    mimeType: ledger.mimeType,
+    originalName: ledger.originalName,
+    checksum: ledger.checksum,
+    createdAt: ledger.createdAt,
+  });
 
   try {
     const result = await uploadFileToDefaultStore({
@@ -135,6 +137,7 @@ async function ingestUpload(job: PersistedQueueJob) {
       metadata: {
         upload_id: uploadId,
         checksum: ledger.checksum,
+        ...(prepared.metadata ?? {}),
       },
     });
 
