@@ -13,15 +13,11 @@ import {
   FollowUpComposer,
   type ConversationTurn,
 } from '@/components/follow-up/follow-up-composer';
-
-const DEFAULT_PROMPT = `Generate every high-impact smoke, regression, and negative (wrong input, illegal actions, insufficient permissions, etc.) QA test case you believe matters for the uploaded documents based on the features to test details below. Call out any gaps the documentation might have.
-
-Features to test details:
-  -
-  -`;
+import { DEFAULT_TEST_GENERATION_PROMPT } from '@/lib/constants/prompt';
+import { handleGenerationStream } from '@/lib/client/generation-stream';
 
 export function HomeClient() {
-  const [instruction, setInstruction] = useState(DEFAULT_PROMPT);
+  const [instruction, setInstruction] = useState(DEFAULT_TEST_GENERATION_PROMPT);
   const [uploads, setUploads] = useState<UploadArtifact[]>([]);
   const [cards, setCards] = useState<TestCaseCard[]>([]);
   const [featureSummary, setFeatureSummary] = useState<string | null>(null);
@@ -100,8 +96,8 @@ export function HomeClient() {
     setIsGenerating(true);
 
     const collectedCards: TestCaseCard[] = [];
-    let streamErrored = false;
 
+    let streamErrored = false;
     try {
       const response = await fetch('/api/generate', {
         method: 'POST',
@@ -118,91 +114,32 @@ export function HomeClient() {
         throw new Error(json.error || 'Failed to generate test cases.');
       }
 
-      const reader = response.body.getReader();
-      const textDecoder = new TextDecoder();
-      let buffer = '';
-      let doneStreaming = false;
-
-      const handleEvent = (event: Record<string, unknown>) => {
-        if (!event || typeof event !== 'object') return;
-        switch (event.type) {
-          case 'status':
-            if (typeof event.message === 'string') {
-              setStatusMessage(event.message);
-            }
-            break;
-          case 'delta':
-            if (typeof event.text === 'string') {
-              setLivePreview((prev) => prev + event.text);
-            }
-            break;
-          case 'plan':
-            if (typeof event.summary === 'string') {
-              setFeatureSummary(event.summary);
-            }
-            if (Array.isArray(event.objectives)) {
-              setTestObjectives(
-                event.objectives.filter((objective): objective is string => typeof objective === 'string')
-              );
-            }
-            break;
-          case 'card':
-            if (typeof event.card === 'object' && event.card) {
-              const card = event.card as TestCaseCard;
-              setCards((previous) => {
-                if (previous.some((existing) => existing.id === card.id)) {
-                  return previous;
-                }
-                collectedCards.push(card);
-                return [...previous, card];
-              });
-            }
-            break;
-          case 'error':
-            if (typeof event.message === 'string') {
-              setGenerationError(event.message);
-            }
-            streamErrored = true;
-            doneStreaming = true;
-            break;
-          case 'done':
-            setStatusMessage('Gemini response complete.');
-            doneStreaming = true;
-            break;
-          default:
-            break;
-        }
-      };
-
-      while (!doneStreaming) {
-        const { value, done } = await reader.read();
-        if (done) {
-          buffer += textDecoder.decode();
-          break;
-        }
-        buffer += textDecoder.decode(value, { stream: true });
-        let newlineIndex = buffer.indexOf('\n');
-        while (newlineIndex >= 0) {
-          const line = buffer.slice(0, newlineIndex).trim();
-          buffer = buffer.slice(newlineIndex + 1);
-          if (line.length > 0) {
-            try {
-              handleEvent(JSON.parse(line));
-            } catch (error) {
-              console.error('Failed to parse stream chunk', error);
-            }
-          }
-          newlineIndex = buffer.indexOf('\n');
-        }
-      }
-
-      if (buffer.trim().length > 0) {
-        try {
-          handleEvent(JSON.parse(buffer.trim()));
-        } catch (error) {
-          console.error('Failed to parse trailing stream buffer', error);
-        }
-      }
+      const streamResult = await handleGenerationStream({
+        stream: response.body,
+        handlers: {
+          onStatus: (message) => setStatusMessage(message),
+          onDelta: (text) => setLivePreview((prev) => prev + text),
+          onPlan: (summary, objectives) => {
+            setFeatureSummary(summary ?? null);
+            setTestObjectives(objectives);
+          },
+          onCard: (card) => {
+            setCards((previous) => {
+              if (previous.some((existing) => existing.id === card.id)) {
+                return previous;
+              }
+              collectedCards.push(card);
+              return [...previous, card];
+            });
+          },
+          onError: (message) => setGenerationError(message ?? 'Generation failed.'),
+          onDone: () => setStatusMessage('Gemini response complete.'),
+          onMalformedChunk: (chunk, error) => {
+            console.error('Failed to parse stream chunk', error, chunk);
+          },
+        },
+      });
+      streamErrored = streamResult.streamErrored;
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') {
         setStatusMessage('Generation cancelled.');
