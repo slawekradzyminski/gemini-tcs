@@ -97,7 +97,7 @@ export function HomeClient() {
 
     const collectedCards: TestCaseCard[] = [];
 
-    let streamErrored = false;
+    let _streamErrored = false;
     try {
       const response = await fetch('/api/generate', {
         method: 'POST',
@@ -139,7 +139,7 @@ export function HomeClient() {
           },
         },
       });
-      streamErrored = streamResult.streamErrored;
+      _streamErrored = streamResult.streamErrored;
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') {
         setStatusMessage('Generation cancelled.');

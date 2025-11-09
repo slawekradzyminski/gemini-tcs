@@ -35,7 +35,7 @@ export async function streamTestCaseGeneration(options: StreamOptions): Promise<
       instruction: options.instruction,
       systemInstruction: SYSTEM_INSTRUCTION,
       documents: options.documents,
-      fileSearchStoreName: options.fileSearchStoreName,
+      fileSearchStoreName: options.fileSearchStoreName ?? undefined,
       options: llmOptions,
     },
   });
@@ -70,17 +70,17 @@ export async function streamTestCaseGeneration(options: StreamOptions): Promise<
     };
 
     if (hasFileSearchStore && options.fileSearchStoreName) {
-      generationRequest.tools = [
+      (generationRequest as any).tools = [
         {
           fileSearch: {
             fileSearchStoreNames: [options.fileSearchStoreName],
-            topK,
+            maxNumResults: topK,
           },
         },
       ];
-      generationRequest.toolConfig = {
-        retrievalConfig: {
-          languageCode: 'en',
+      (generationRequest as any).toolConfig = {
+        functionCallingConfig: {
+          mode: 'AUTO',
         },
       };
     }

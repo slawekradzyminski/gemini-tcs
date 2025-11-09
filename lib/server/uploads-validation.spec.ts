@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { UploadError, MAX_FILE_BYTES } from './uploads';
 
 describe('validateFile', () => {
   // Mock the validateFile function by testing it through saveUpload
@@ -39,7 +38,7 @@ describe('validateFile', () => {
   it('falls back to markdown mime when browser reports octet-stream', async () => {
     const file = new File(['# spec'], 'README.md', { type: 'application/octet-stream' });
     (file as { arrayBuffer(): Promise<ArrayBuffer> }).arrayBuffer = async () =>
-      Buffer.from('# spec');
+      new Uint8Array(Buffer.from('# spec')).buffer;
 
     const { saveUpload } = await import('./uploads');
 

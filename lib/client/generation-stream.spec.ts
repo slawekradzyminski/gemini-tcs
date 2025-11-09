@@ -1,10 +1,9 @@
-import { ReadableStream } from 'node:stream/web';
 import { describe, expect, it, vi } from 'vitest';
 import { handleGenerationStream } from '@/lib/client/generation-stream';
 
 const encoder = new TextEncoder();
 
-const createStream = (chunks: string[]) =>
+const createStream = (chunks: string[]): ReadableStream<Uint8Array> =>
   new ReadableStream<Uint8Array>({
     start(controller) {
       chunks.forEach((chunk) => controller.enqueue(encoder.encode(chunk)));

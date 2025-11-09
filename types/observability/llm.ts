@@ -7,12 +7,12 @@ export type LLMTraceRequestPayload = {
   instruction: string;
   systemInstruction: string;
   documents: DocumentContext[];
-  fileSearchStoreName: string;
+  fileSearchStoreName?: string;
   options: {
     temperature: number;
     maxOutputTokens: number;
     thinkingBudget: number;
-    topK: number;
+    topK?: number;
   };
 };
 
