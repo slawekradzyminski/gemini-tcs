@@ -3,7 +3,7 @@ import { saveUpload, UploadError, MAX_FILES_PER_REQUEST } from '@/lib/server/upl
 
 export const runtime = 'nodejs';
 
-export async function POST(request: Request) {
+export const POST = async (request: Request) => {
   try {
     const formData = await request.formData();
     const files = formData.getAll('files').filter((entry): entry is File => entry instanceof File);

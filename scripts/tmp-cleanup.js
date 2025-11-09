@@ -31,11 +31,11 @@ if (!Number.isFinite(ttlHours) || ttlHours <= 0) {
 const TTL_MS = ttlHours * 60 * 60 * 1000;
 const METADATA_FILE = 'metadata.json';
 
-async function removeDir(dirPath) {
+const removeDir = async (dirPath) => {
   await fs.promises.rm(dirPath, { recursive: true, force: true });
 }
 
-async function loadCreatedAt(dirPath) {
+const loadCreatedAt = async (dirPath) => {
   const metadataPath = path.join(dirPath, METADATA_FILE);
   if (fs.existsSync(metadataPath)) {
     try {
@@ -61,7 +61,7 @@ async function loadCreatedAt(dirPath) {
   return stats.mtimeMs;
 }
 
-async function main() {
+const main = async () => {
   const entries = await fs.promises.readdir(tmpDir, { withFileTypes: true });
   const now = Date.now();
   let removed = 0;

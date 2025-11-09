@@ -14,7 +14,7 @@ const encoder = new TextEncoder();
 
 export const runtime = 'nodejs';
 
-export async function POST(request: Request) {
+export const POST = async (request: Request) => {
   const json = await request.json().catch(() => null);
   const validation = GenerateRequestSchema.safeParse(json);
 

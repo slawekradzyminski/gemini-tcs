@@ -96,7 +96,7 @@ export async function saveUpload(file: File): Promise<SavedUpload> {
   };
 }
 
-function validateFile(file: File, mimeType: string) {
+const validateFile = (file: File, mimeType: string) => {
   if (!(file instanceof File)) {
     throw new UploadError('Invalid file payload.');
   }
@@ -111,7 +111,7 @@ function validateFile(file: File, mimeType: string) {
   }
 }
 
-function resolveMimeType(file: File) {
+const resolveMimeType = (file: File) => {
   const normalizedMime = (file.type || '').toLowerCase();
   if (normalizedMime && normalizedMime !== 'application/octet-stream') {
     return normalizedMime;
@@ -124,11 +124,11 @@ function resolveMimeType(file: File) {
   return normalizedMime;
 }
 
-function sanitizeFileName(name: string) {
+const sanitizeFileName = (name: string) => {
   return name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120) || 'upload.bin';
 }
 
-async function writeMetadata(uploadDir: string, metadata: UploadLedger) {
+const writeMetadata = async (uploadDir: string, metadata: UploadLedger) => {
   const metadataPath = path.join(uploadDir, METADATA_FILE_NAME);
   await fs.writeFile(metadataPath, JSON.stringify(metadata, null, 2), 'utf8');
 }

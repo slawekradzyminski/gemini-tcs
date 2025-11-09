@@ -21,7 +21,7 @@ export async function enqueueIngestionJob(uploadId: string) {
   scheduleProcessing();
 }
 
-function scheduleProcessing(delayMs = 0) {
+const scheduleProcessing = (delayMs = 0) => {
   if (delayMs <= 0) {
     if (scheduledTimer) {
       clearTimeout(scheduledTimer);
@@ -39,7 +39,7 @@ function scheduleProcessing(delayMs = 0) {
   }, delayMs);
 }
 
-async function processQueue(): Promise<void> {
+const processQueue = async (): Promise<void> => {
   if (isProcessing) {
     return currentRun ?? Promise.resolve();
   }
@@ -66,7 +66,7 @@ async function processQueue(): Promise<void> {
   await currentRun;
 }
 
-async function handleJob(job: PersistedQueueJob) {
+const handleJob = async (job: PersistedQueueJob) => {
   if (job.attempts > MAX_ATTEMPTS) {
     await ingestionQueueStore.clear(job.uploadId);
     await updateIngestionStatus(job.uploadId, {
@@ -106,7 +106,7 @@ async function handleJob(job: PersistedQueueJob) {
   }
 }
 
-async function ingestUpload(job: PersistedQueueJob) {
+const ingestUpload = async (job: PersistedQueueJob) => {
   const uploadId = job.uploadId;
   const ledger = await readUploadLedger(uploadId);
   if (ledger.ingestion.status === 'ready') {
@@ -144,7 +144,7 @@ type IngestionPatch = Pick<
     Omit<UploadLedger['ingestion'], 'status' | 'error' | 'attempts' | 'lastErrorAt' | 'lastSuccessAt'>
   >;
 
-async function updateIngestionStatus(uploadId: string, patch: IngestionPatch) {
+const updateIngestionStatus = async (uploadId: string, patch: IngestionPatch) => {
   return updateUploadLedger(uploadId, (previous) => ({
     ...previous,
     ingestion: {

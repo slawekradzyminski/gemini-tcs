@@ -315,7 +315,7 @@ type TagProps = {
   tone: 'priority' | 'risk';
 };
 
-function Tag({ label, tone }: TagProps) {
+const Tag = ({ label, tone }: TagProps) => {
   return (
     <span
       className={cn(
@@ -335,7 +335,7 @@ type FilterSelectProps = {
   onChange: (value: string) => void;
 };
 
-function FilterSelect({ label, value, options, onChange }: FilterSelectProps) {
+const FilterSelect = ({ label, value, options, onChange }: FilterSelectProps) => {
   const selectId = useId();
   return (
     <label htmlFor={selectId} className="flex flex-col text-xs font-semibold text-slate-400">

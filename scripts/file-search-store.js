@@ -42,7 +42,7 @@ const options = args.reduce((acc, arg) => {
 
 const PAGE_SIZE = 20;
 
-async function listStores() {
+const listStores = async () => {
   const stores = [];
   let pager = await client.fileSearchStores.list({ config: { pageSize: PAGE_SIZE } });
   let page = pager.page || [];
@@ -64,7 +64,7 @@ async function listStores() {
   });
 }
 
-async function findStoreByDisplayName(displayName) {
+const findStoreByDisplayName = async (displayName) => {
   let pager = await client.fileSearchStores.list({ config: { pageSize: PAGE_SIZE } });
   let page = pager.page || [];
 
@@ -83,7 +83,7 @@ async function findStoreByDisplayName(displayName) {
   return null;
 }
 
-async function ensureStore() {
+const ensureStore = async () => {
   const displayName =
     options.displayName || process.env.GEMINI_FILE_SEARCH_STORE_DISPLAY_NAME;
   if (!displayName) {
@@ -115,7 +115,7 @@ async function ensureStore() {
   console.log(`Store ready: ${details.response.name || details.result?.name || details.name}`);
 }
 
-async function deleteStore() {
+const deleteStore = async () => {
   const name = options.name;
   let targetName = name;
 
@@ -143,7 +143,7 @@ async function deleteStore() {
   console.log(`Deleted store ${targetName}`);
 }
 
-async function main() {
+const main = async () => {
   try {
     switch (command) {
       case 'list':

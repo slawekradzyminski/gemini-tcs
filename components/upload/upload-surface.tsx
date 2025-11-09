@@ -134,7 +134,7 @@ export function UploadSurface({
   );
 }
 
-function formatBytes(bytes: number) {
+const formatBytes = (bytes: number) => {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
   const units = ['B', 'KB', 'MB', 'GB'];
   const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);

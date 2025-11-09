@@ -1,5 +1,7 @@
 import { HomeClient } from '@/components/screens/home-client';
 
-export default function HomePage() {
+const HomePage = () => {
   return <HomeClient />;
-}
+};
+
+export default HomePage;
