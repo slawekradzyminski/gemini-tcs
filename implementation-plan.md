@@ -36,7 +36,7 @@
 - [x] Store lifecycle service:
   - [x] Idempotent “create or find by displayName”.
   - [x] TTL cleanup job (`scripts/file-search-ttl.ts`) to stay within quota.
-- [ ] Document maintenance utilities for delete/update workflows.
+- [x] Document maintenance utilities for delete/update workflows (server helper + `scripts/file-search-documents.ts` for list/delete).
 
 ## 5. Test Case Generation Service
 - [x] API route (e.g., `app/api/generate/route.ts`) that:

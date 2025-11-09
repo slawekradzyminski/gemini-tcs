@@ -11,6 +11,11 @@ export default defineConfig({
       'components/**/*.{test,spec}.{ts,tsx}',
       'scripts/**/*.{test,spec}.ts',
     ],
+    coverage: {
+      exclude: [
+        'scripts/**',
+      ],
+    },
   },
   resolve: {
     alias: {

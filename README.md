@@ -218,6 +218,7 @@ The Gemini API File Search tool (see “Gemini API File Search: A Web Developer 
 ### File Search Store Maintenance
 - `npm run file-store:list` enumerates every File Search store in your project; pair with `npm run file-store:ensure` to recreate the default development store if it was deleted.
 - `npm run file-store:ttl -- --dry-run` surfaces File Search stores that exceed the configured TTL (defaults to 7 days) or put you over the 10-store cap. Remove the `--dry-run` flag to delete the listed stores automatically. Protect a display name with `--protect=qa-testcases-store` (defaults to `GEMINI_FILE_SEARCH_STORE_DISPLAY_NAME`).
+- Document maintenance: `npm run file-docs:list -- --store=<name>` to inspect documents, and `npm run file-docs:delete -- --store=<name> --displayName="spec.pdf"` (or `--contains=` / `--document=`) to prune outdated uploads before re-ingesting.
 
 ### TMP_DIR Maintenance & TTL Cleanup
 - Run `npm run tmp:cleanup` to delete upload directories older than `UPLOAD_TMP_TTL_HOURS` (defaults to 24). This script is safe to schedule via cron for long-lived dev environments.
