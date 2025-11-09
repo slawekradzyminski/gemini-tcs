@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { fixtureFiles } from '@/playwright/utils/fixtures';
-import { stubGenerateRoute, stubUploadRoute } from '@/playwright/mocks/routes';
+import { fixtureFiles } from '../utils/fixtures';
+import { stubGenerateRoute, stubUploadRoute } from '../mocks/routes';
 
 test.describe('Gemini Test Case Generator', () => {
   test('uploads docs and requests API /products coverage', async ({ page }) => {

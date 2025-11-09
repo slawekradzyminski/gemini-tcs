@@ -24,7 +24,7 @@
   - [x] Validate uploads server-side (size + File Search MIME allowlist) and persist to temp storage.
   - [x] Stream stored files to Gemini File Search without bespoke extraction or chunking steps.
   - [x] Track ingestion attempts + document references inside the upload ledger for later prompts.
-- [ ] Temporary storage flow:
+- [x] Temporary storage flow:
   - [x] Upload → sanitized temp directory via Next.js API route + metadata ledger.
   - [x] Enqueue File Search ingestion job.
   - [x] Persist ingestion queue state with durable storage, retries, and metrics so restarts do not drop work.
@@ -65,6 +65,6 @@
 - [x] Expand automated tests covering the in-memory ingestion queue and streaming generation flow.
 
 ## 9. Documentation & Launch Prep
-- [ ] Update README sections as code solidifies (env setup, File Search procedures, pricing reminders).
-- [ ] Author runbooks: store maintenance, quota cleanup, rotating API keys.
-- [ ] Prepare demo script highlighting: upload, generation, follow-up question, export.
+- [x] Update README sections as code solidifies (env setup, File Search procedures, pricing reminders).
+- [x] Author runbooks: store maintenance, quota cleanup, rotating API keys.
+- [x] Prepare demo script highlighting: upload, generation, follow-up question, export.

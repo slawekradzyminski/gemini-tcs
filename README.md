@@ -80,6 +80,12 @@ gemini-tc/
 - `npm run lint` runs ESLint + TypeScript checks.
 - `npm test` runs the Vitest suite with coverage.
 - `npm run test:e2e` launches Playwright (dev server + Chromium) to exercise the full upload → generate flow using the fixtures under `playwright/fixtures/e2etest`.
+- `./run_regression.sh` executes lint, unit tests with coverage enforcement, and Playwright end-to-end tests in one go. The script exports `TMP_DIR` to `.tmp/` automatically so it matches the ingestion queue expectations.
+
+## Runbooks & Demos
+- File Search store maintenance, quota cleanup, and API key rotation procedures live under `docs/runbooks/`.
+- A ready-to-share demo walkthrough (upload → generate → follow-up/export) is documented in `docs/demo-script.md`.
+- Open `/docs` in the running app to view these references with rich formatting.
 
 ## Gemini File Search Workflow (Managed RAG)
 The Gemini API File Search tool (see “Gemini API File Search: A Web Developer Tutorial”, Nov 7 2025) gives us a managed alternative to hand-rolled RAG. Storage and retrieval-time embeddings are free, and we only pay $0.15 per 1M tokens during the one-time indexing step.
