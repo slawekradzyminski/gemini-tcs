@@ -22,6 +22,7 @@ llmlogs/
 
 # Private
 .tmp/
+tsconfig.buildinfo
 
 # Playwright
 playwright-report/
