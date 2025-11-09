@@ -54,4 +54,7 @@ if (!Number.isFinite(pct) || pct < minCoverage) {
 }
 NODE
 
+echo "==> Running Playwright end-to-end tests"
+npm run test:e2e
+
 echo "==> Regression suite passed"
