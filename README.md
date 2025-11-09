@@ -76,6 +76,11 @@ gemini-tc/
 4. **Upload sample docs** from `samples/` or your own files, enter a prompt such as "Generate regression tests for the checkout flow," and click **Generate Test Cases**.
 5. **Review outputs** in the test case table; export to JSON/CSV as needed.
 
+## Testing
+- `npm run lint` runs ESLint + TypeScript checks.
+- `npm test` runs the Vitest suite with coverage.
+- `npm run test:e2e` launches Playwright (dev server + Chromium) to exercise the full upload → generate flow using the fixtures under `playwright/fixtures/e2etest`.
+
 ## Gemini File Search Workflow (Managed RAG)
 The Gemini API File Search tool (see “Gemini API File Search: A Web Developer Tutorial”, Nov 7 2025) gives us a managed alternative to hand-rolled RAG. Storage and retrieval-time embeddings are free, and we only pay $0.15 per 1M tokens during the one-time indexing step.
 

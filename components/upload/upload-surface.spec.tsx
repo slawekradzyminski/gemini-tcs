@@ -8,7 +8,13 @@ describe('UploadSurface', () => {
     const user = userEvent.setup();
     const handleFiles = vi.fn();
     render(
-      <UploadSurface uploads={[]} onFilesAdded={handleFiles} isUploading={false} error={null} />
+      <UploadSurface
+        uploads={[]}
+        onFilesAdded={handleFiles}
+        onUploadRemoved={vi.fn()}
+        isUploading={false}
+        error={null}
+      />
     );
 
     const input = screen.getByLabelText(/select files/i, { selector: 'input' });
@@ -26,6 +32,7 @@ describe('UploadSurface', () => {
         ]}
         onFilesAdded={vi.fn()}
         isUploading={false}
+        onUploadRemoved={vi.fn()}
         error=""
       />
     );
@@ -38,7 +45,13 @@ describe('UploadSurface', () => {
   it('supports drag-and-drop uploads', () => {
     const handleFiles = vi.fn();
     render(
-      <UploadSurface uploads={[]} onFilesAdded={handleFiles} isUploading={false} error={null} />
+      <UploadSurface
+        uploads={[]}
+        onFilesAdded={handleFiles}
+        onUploadRemoved={vi.fn()}
+        isUploading={false}
+        error={null}
+      />
     );
 
     const dropZone = screen.getByText(/drag & drop requirement docs/i);
@@ -54,6 +67,7 @@ describe('UploadSurface', () => {
         uploads={[]}
         onFilesAdded={vi.fn()}
         isUploading={true}
+        onUploadRemoved={vi.fn()}
         error="Upload failed"
       />
     );
@@ -61,5 +75,24 @@ describe('UploadSurface', () => {
     expect(screen.getByText('Upload failed')).toBeInTheDocument();
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     expect(input?.disabled).toBe(true);
+  });
+
+  it('allows removing uploads', async () => {
+    const user = userEvent.setup();
+    const handleRemove = vi.fn();
+    render(
+      <UploadSurface
+        uploads={[
+          { id: '1', name: 'api-docs.json', size: 2048, type: 'application/json', status: 'ready' },
+        ]}
+        onFilesAdded={vi.fn()}
+        onUploadRemoved={handleRemove}
+        isUploading={false}
+        error={null}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: /remove api-docs\.json/i }));
+    expect(handleRemove).toHaveBeenCalledWith('1');
   });
 });

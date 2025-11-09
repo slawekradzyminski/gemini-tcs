@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import {
   GenerateRequestSchema,
@@ -58,7 +58,18 @@ export function HomeClient() {
         }
 
         if (json.uploads) {
-          setUploads((previous) => [...previous, ...json.uploads!]);
+          setUploads((previous) => {
+            const next = [...previous];
+            json.uploads!.forEach((upload) => {
+              const index = next.findIndex((item) => item.id === upload.id);
+              if (index >= 0) {
+                next[index] = upload;
+              } else {
+                next.push(upload);
+              }
+            });
+            return next;
+          });
         }
       } catch (error) {
         setUploadError(error instanceof Error ? error.message : 'Upload failed.');
@@ -68,6 +79,10 @@ export function HomeClient() {
     },
     []
   );
+
+  const handleRemoveUpload = useCallback((uploadId: string) => {
+    setUploads((previous) => previous.filter((upload) => upload.id !== uploadId));
+  }, []);
 
   const handleGenerate = useCallback(async (options?: { instructionOverride?: string }) => {
     const instructionToUse = options?.instructionOverride ?? instruction;
@@ -158,6 +173,26 @@ export function HomeClient() {
     };
   }, []);
 
+  const trimmedInstruction = instruction.trim();
+  const hasBlockingUploads = uploads.some((upload) => upload.status !== 'ready');
+  const generationDisabledReason = useMemo(() => {
+    if (isGenerating) {
+      return null;
+    }
+    if (isUploading) {
+      return 'Finish uploads before generating.';
+    }
+    if (hasBlockingUploads) {
+      return 'Wait for File Search ingestion to finish.';
+    }
+    if (trimmedInstruction.length === 0) {
+      return 'Provide a prompt before generating.';
+    }
+    return null;
+  }, [isGenerating, isUploading, hasBlockingUploads, trimmedInstruction]);
+  const disableGenerateCta =
+    isGenerating || isUploading || hasBlockingUploads || trimmedInstruction.length === 0;
+
   return (
     <div className="space-y-8">
       <section className="rounded-2xl border border-white/10 bg-slate-900/60 p-6">
@@ -192,14 +227,19 @@ export function HomeClient() {
                 {selectedModel.description}
               </span>
             </label>
-            <button
-              type="button"
-              onClick={() => handleGenerate()}
-              disabled={isGenerating}
-              className="h-fit rounded-2xl bg-emerald-400/90 px-6 py-3 text-sm font-semibold text-slate-900 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {isGenerating ? 'Generating…' : 'Generate test cases'}
-            </button>
+            <div>
+              <button
+                type="button"
+                onClick={() => handleGenerate()}
+                disabled={disableGenerateCta}
+                className="h-fit rounded-2xl bg-emerald-400/90 px-6 py-3 text-sm font-semibold text-slate-900 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isGenerating ? 'Generating…' : 'Generate test cases'}
+              </button>
+              {generationDisabledReason && (
+                <p className="mt-2 text-xs text-amber-200">{generationDisabledReason}</p>
+              )}
+            </div>
           </div>
         </div>
         {formError && <p className="mt-4 text-sm text-rose-300">{formError}</p>}
@@ -208,6 +248,7 @@ export function HomeClient() {
       <UploadSurface
         uploads={uploads}
         onFilesAdded={handleFilesAdded}
+        onUploadRemoved={handleRemoveUpload}
         isUploading={isUploading}
         error={uploadError}
       />

@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils/cn';
 type UploadSurfaceProps = {
   uploads: UploadArtifact[];
   onFilesAdded: (files: File[]) => void | Promise<void>;
+  onUploadRemoved?: (uploadId: string) => void;
   isUploading: boolean;
   error?: string | null;
 };
@@ -14,6 +15,7 @@ type UploadSurfaceProps = {
 export function UploadSurface({
   uploads,
   onFilesAdded,
+  onUploadRemoved,
   isUploading,
   error,
 }: UploadSurfaceProps) {
@@ -109,29 +111,46 @@ export function UploadSurface({
       >
         Drag & drop requirement docs here to prep them for Gemini File Search ingestion.
       </div>
-      {error && <p className="mt-4 text-sm text-rose-300">{error}</p>}
+      {error && (
+        <p className="mt-4 text-sm text-rose-300" aria-live="polite">
+          {error}
+        </p>
+      )}
 
       <ul className="mt-6 space-y-3 text-sm text-slate-200">
         {uploads.length === 0 && <li>No files queued yet.</li>}
         {uploads.map((upload) => (
           <li
             key={upload.id}
-            className="flex items-center justify-between rounded-xl border border-white/5 bg-slate-950/70 px-4 py-3"
+            className="flex flex-wrap items-center gap-3 rounded-xl border border-white/5 bg-slate-950/70 px-4 py-3"
           >
-            <div>
-              <p className="font-medium">{upload.name}</p>
+            <div className="flex-1">
+              <p className="font-medium text-white">{upload.name}</p>
               <p className="text-xs text-slate-500">{formatBytes(upload.size)}</p>
+              {upload.error && <p className="text-xs text-rose-300">{upload.error}</p>}
             </div>
             <span
               className={cn(
                 'rounded-full px-3 py-1 text-xs font-semibold capitalize',
                 upload.status === 'ready'
                   ? 'bg-emerald-500/10 text-emerald-200'
-                  : 'bg-yellow-500/10 text-yellow-200'
+                  : upload.status === 'error'
+                    ? 'bg-rose-500/10 text-rose-200'
+                    : 'bg-yellow-500/10 text-yellow-200'
               )}
             >
               {upload.status}
             </span>
+            {onUploadRemoved && (
+              <button
+                type="button"
+                className="text-xs font-semibold text-slate-400 underline-offset-2 hover:text-rose-200 hover:underline"
+                onClick={() => onUploadRemoved(upload.id)}
+                aria-label={`Remove ${upload.name}`}
+              >
+                Remove
+              </button>
+            )}
           </li>
         ))}
       </ul>

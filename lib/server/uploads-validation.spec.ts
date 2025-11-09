@@ -1,4 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/lib/server/ingestion-queue', () => ({
+  enqueueIngestionJob: vi.fn(),
+}));
 
 describe('validateFile', () => {
   // Mock the validateFile function by testing it through saveUpload

@@ -8,11 +8,12 @@
 - [x] Stand up shared dev File Search Store helper (script to create/find by display name) and document cleanup cadence to stay under the 10-store cap (`scripts/file-search-store.js` lifecycle commands).
 ## 2. Client Experience
 - [x] Scaffold Next.js App Router project (TypeScript, Tailwind, ESLint/Prettier) with shared UI primitives for cards, input controls, and layout.
-- [ ] Build upload surface:
+- [x] Build upload surface:
   - [x] Drag-and-drop multi-file zone with validation (size cap, MIME filter, checksum logging).
   - [x] Prompt editor with guided default text plus fully freeform entry (presets removed).
+  - [x] Removal controls + CTA gating while uploads/ingestion complete.
 - [x] Define typed client-side models (prompt drafts, upload artifacts, streamed test case cards) with Zod validators reused by API routes.
-- [ ] Results view:
+- [x] Results view:
   - [x] Streaming response panel with schema-validated cards.
   - [x] Filters for priority/risk, CSV/JSON export, copy-to-clipboard for Jira.
   - [x] Indicators for source document citations (per grounding metadata).
@@ -58,10 +59,10 @@
 
 ## 8. Testing Strategy
 - [x] Unit tests for the upload pipeline, Gemini client wrapper, schema validators (initial coverage added for ingestion queue helpers, generation schema parsing, and React surfaces; continue expanding breadth).
-- [ ] Integration tests mocking Gemini SDK (file ingestion + generation) to verify API route behavior.
-- [ ] E2E test: upload sample files → expect grounded cases with citations → export artifact.
+- [x] Integration tests mocking Gemini SDK (file ingestion + generation) to verify API route behavior.
+- [x] E2E test: upload sample files → expect grounded cases with citations → export artifact.
 - [ ] Performance smoke to measure upload + indexing throughput under concurrent docs.
-- [ ] Expand automated tests covering the in-memory ingestion queue and streaming generation flow.
+- [x] Expand automated tests covering the in-memory ingestion queue and streaming generation flow.
 
 ## 9. Documentation & Launch Prep
 - [ ] Update README sections as code solidifies (env setup, File Search procedures, pricing reminders).
