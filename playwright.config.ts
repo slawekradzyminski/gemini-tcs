@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = Number(process.env.PLAYWRIGHT_PORT ?? 3100);
+const PORT = Number(process.env.PLAYWRIGHT_PORT ?? 3200);
 const TMP_DIR = path.join(process.cwd(), '.tmp', 'playwright');
 
 export default defineConfig({
