@@ -215,6 +215,10 @@ The Gemini API File Search tool (see “Gemini API File Search: A Web Developer 
 - The API responds with `UploadArtifact` objects (`id`, `name`, `size`, `type`, `status`) which the client stores for later generation requests. The UI can request generation immediately; the backend blocks until the ingestion ledger reports `ready`.
 - Ensure `TMP_DIR` exists and is writable before running `npm run dev`; files are not auto-cleaned yet, so purge periodically during development.
 
+### File Search Store Maintenance
+- `npm run file-store:list` enumerates every File Search store in your project; pair with `npm run file-store:ensure` to recreate the default development store if it was deleted.
+- `npm run file-store:ttl -- --dry-run` surfaces File Search stores that exceed the configured TTL (defaults to 7 days) or put you over the 10-store cap. Remove the `--dry-run` flag to delete the listed stores automatically. Protect a display name with `--protect=qa-testcases-store` (defaults to `GEMINI_FILE_SEARCH_STORE_DISPLAY_NAME`).
+
 ### TMP_DIR Maintenance & TTL Cleanup
 - Run `npm run tmp:cleanup` to delete upload directories older than `UPLOAD_TMP_TTL_HOURS` (defaults to 24). This script is safe to schedule via cron for long-lived dev environments.
 - `metadata.json` is the source of truth for creation/ingestion timestamps. If metadata is missing, the script falls back to filesystem `mtime`.

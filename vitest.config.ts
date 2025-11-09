@@ -6,7 +6,11 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['vitest.setup.ts'],
-    include: ['lib/**/*.{test,spec}.{ts,tsx}', 'components/**/*.{test,spec}.{ts,tsx}'],
+    include: [
+      'lib/**/*.{test,spec}.{ts,tsx}',
+      'components/**/*.{test,spec}.{ts,tsx}',
+      'scripts/**/*.{test,spec}.ts',
+    ],
   },
   resolve: {
     alias: {
