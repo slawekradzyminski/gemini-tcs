@@ -73,7 +73,6 @@ export async function POST(request: Request) {
                   uploadId: ledger.uploadId,
                   originalName: ledger.originalName,
                   documentName,
-                  metadata: ledger.ingestion.metadata,
                 };
               }),
             },

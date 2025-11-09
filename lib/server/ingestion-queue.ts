@@ -1,4 +1,3 @@
-import { prepareFileForIngestion } from '@/lib/doc-processing/prepare-upload';
 import { uploadFileToDefaultStore } from '@/lib/server/file-search';
 import {
   getStoredFilePath,
@@ -120,40 +119,21 @@ async function ingestUpload(job: PersistedQueueJob) {
     attempts: job.attempts,
   });
 
-  const prepared = await prepareFileForIngestion(getStoredFilePath(uploadId, ledger.storedFileName), {
+  const result = await uploadFileToDefaultStore({
+    filePath: getStoredFilePath(uploadId, ledger.storedFileName),
     mimeType: ledger.mimeType,
-    originalName: ledger.originalName,
-    checksum: ledger.checksum,
-    createdAt: ledger.createdAt,
+    displayName: ledger.originalName,
   });
 
-  try {
-    const result = await uploadFileToDefaultStore({
-      filePath: prepared.filePath,
-      mimeType: prepared.mimeType,
-      displayName: ledger.originalName,
-      metadata: {
-        upload_id: uploadId,
-        checksum: ledger.checksum,
-        ...(prepared.metadata ?? {}),
-      },
-    });
-
-    await updateIngestionStatus(uploadId, {
-      status: 'ready',
-      documentName: result.documentName,
-      documentDisplayName: result.documentDisplayName,
-      fileSearchStoreName: result.fileSearchStoreName,
-      metadata: prepared.metadata,
-      error: undefined,
-      attempts: job.attempts,
-      lastSuccessAt: new Date().toISOString(),
-    });
-  } finally {
-    if (prepared.cleanup) {
-      await prepared.cleanup().catch(() => undefined);
-    }
-  }
+  await updateIngestionStatus(uploadId, {
+    status: 'ready',
+    documentName: result.documentName,
+    documentDisplayName: result.documentDisplayName,
+    fileSearchStoreName: result.fileSearchStoreName,
+    error: undefined,
+    attempts: job.attempts,
+    lastSuccessAt: new Date().toISOString(),
+  });
 }
 
 type IngestionPatch = Pick<

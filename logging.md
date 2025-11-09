@@ -29,7 +29,7 @@
     create log files. Local runs inherit the default-on behavior unless you set the env var to `false`.
   - File Search handling emits `store.upload.*` and `store.document.*` events (when a traceId is supplied)
     and every generation call records a `store.documents.selected` event describing the grounded documents
-    (uploadId, original name, chunk metadata) associated with that session.
+    (uploadId, original name, File Search document name) associated with that session.
 
 • Implementation Status
 

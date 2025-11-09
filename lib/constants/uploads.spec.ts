@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   MAX_FILE_BYTES,
   ALLOWED_MIME_TYPES,
-  ALLOWED_EXTENSIONS,
+  FILE_SEARCH_SUPPORTED_MIME_TYPES,
   METADATA_FILE_NAME,
+  EXTENSION_MIME_FALLBACKS,
 } from './uploads';
 
 describe('MAX_FILE_BYTES', () => {
@@ -20,7 +21,8 @@ describe('MAX_FILE_BYTES', () => {
 describe('ALLOWED_MIME_TYPES', () => {
   it('is a Set containing supported MIME types', () => {
     expect(ALLOWED_MIME_TYPES).toBeInstanceOf(Set);
-    expect(ALLOWED_MIME_TYPES.size).toBeGreaterThan(0);
+    const normalizedCount = new Set(FILE_SEARCH_SUPPORTED_MIME_TYPES.map((value) => value.toLowerCase())).size;
+    expect(ALLOWED_MIME_TYPES.size).toBe(normalizedCount);
   });
 
   it('includes common document types', () => {
@@ -29,27 +31,11 @@ describe('ALLOWED_MIME_TYPES', () => {
     expect(ALLOWED_MIME_TYPES.has('text/markdown')).toBe(true);
   });
 
-  it('includes Word document types', () => {
-    expect(ALLOWED_MIME_TYPES.has('application/msword')).toBe(true);
-    expect(ALLOWED_MIME_TYPES.has('application/vnd.openxmlformats-officedocument.wordprocessingml.document')).toBe(true);
-  });
-});
-
-describe('ALLOWED_EXTENSIONS', () => {
-  it('is a Set containing supported file extensions', () => {
-    expect(ALLOWED_EXTENSIONS).toBeInstanceOf(Set);
-    expect(ALLOWED_EXTENSIONS.size).toBeGreaterThan(0);
-  });
-
-  it('includes common document extensions', () => {
-    expect(ALLOWED_EXTENSIONS.has('.pdf')).toBe(true);
-    expect(ALLOWED_EXTENSIONS.has('.txt')).toBe(true);
-    expect(ALLOWED_EXTENSIONS.has('.md')).toBe(true);
-  });
-
-  it('includes Word document extensions', () => {
-    expect(ALLOWED_EXTENSIONS.has('.doc')).toBe(true);
-    expect(ALLOWED_EXTENSIONS.has('.docx')).toBe(true);
+  it('tracks less common File Search formats', () => {
+    expect(ALLOWED_MIME_TYPES.has('application/vnd.jupyter')).toBe(true);
+    expect(ALLOWED_MIME_TYPES.has('text/x-python')).toBe(true);
+    expect(ALLOWED_MIME_TYPES.has('application/zip')).toBe(true);
+    expect(ALLOWED_MIME_TYPES.has('application/octet-stream')).toBe(true);
   });
 });
 
@@ -60,5 +46,17 @@ describe('METADATA_FILE_NAME', () => {
 
   it('has json extension', () => {
     expect(METADATA_FILE_NAME).toMatch(/\.json$/);
+  });
+});
+
+describe('EXTENSION_MIME_FALLBACKS', () => {
+  it('maps markdown extensions to text/markdown', () => {
+    expect(EXTENSION_MIME_FALLBACKS.get('.md')).toBe('text/markdown');
+    expect(EXTENSION_MIME_FALLBACKS.get('.markdown')).toBe('text/markdown');
+  });
+
+  it('includes JSON and CSV helpers', () => {
+    expect(EXTENSION_MIME_FALLBACKS.get('.json')).toBe('application/json');
+    expect(EXTENSION_MIME_FALLBACKS.get('.csv')).toBe('text/csv');
   });
 });

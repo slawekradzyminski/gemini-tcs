@@ -12,13 +12,13 @@ AI-assisted web experience for deriving structured test cases from product docum
 | --- | --- |
 | **Web Client (Next.js/React)** | Prompt & document upload UI, validation, streaming response viewer, retry/download actions. |
 | **API Orchestrator (Next.js API routes / Express)** | Authenticates requests, stores uploads (object storage/S3 or temp disk), creates/locates Gemini File Search Stores, and orchestrates generation calls. |
-| **Document Prep Services** | Text extraction, redaction, and optional chunking prior to pushing files into Gemini File Search (no custom vector DB needed). |
+| **Upload Staging** | Enforces file size/MIME guardrails, stores uploads temporarily, and streams them directly into Gemini File Search (Gemini handles extraction + chunking). |
 | **Gemini File Search & Models** | File Search automatically indexes documents (storage + query-time embeddings are free; indexing costs $0.15 per 1M tokens per the pricing guide) and feeds context into `gemini-2.5-flash` (1,048,576-token context, 65,536-token output, thinking budgets). |
 
 ### Request Flow
 1. User enters a prompt and optionally uploads documents in the browser.
 2. Client sends the payload to the backend; if files were provided they are stored securely (temporary bucket or encrypted disk).
-3. Backend cleans the uploads (text extraction, dedup, optional chunking), ensures a File Search Store exists (creates one with `fileSearchStores.create` when needed), and batches file ingestion via `uploadToFileSearchStore` so indexing completes before generation.
+3. Backend validates uploads, ensures a File Search Store exists (creates one with `fileSearchStores.create` when needed), and uploads the original files via `uploadToFileSearchStore` so Gemini’s managed pipeline handles chunking before generation.
 4. On "Generate Test Cases", backend crafts a structured prompt (formatting guidelines, priority levels, etc.) and calls `gemini-2.5-flash` with a `fileSearch` tool config that points to the store (plus optional metadata filters).
 5. Gemini response is normalized into a typed schema (e.g., title, steps, expected result, coverage tags) and streamed back to the UI for display/export.
 6. Users can issue follow-up prompts; the backend reuses the existing File Search store references so Gemini stays grounded on the uploaded material while honoring token budgets.
@@ -30,11 +30,10 @@ AI-assisted web experience for deriving structured test cases from product docum
 - **Fallback path**: Allow power users to switch to `gemini-2.5-pro-preview-06-05` when they need deeper tool use, higher accuracy, or long-running reasoning; both models share the same interface, so the upgrade is a config toggle.
 
 ## Key Features
-- Drag-and-drop and multi-file uploads (PDF, DOCX, Markdown, text).
+- Drag-and-drop and multi-file uploads covering every MIME type File Search supports (see `filesearch.md`).
 - Prompt-only generations when all context lives in the instruction field; uploads are optional.
 - Model picker lets you choose between Gemini 2.5 Flash (default), Pro, or Flash Lite per run.
-- Managed Gemini File Search stores for uploads, including concurrent ingestion, metadata tagging, and retention controls.
-- Optional chunking/splitting parameters before uploading so large docs stay within per-file limits without custom embeddings.
+- Managed Gemini File Search stores for uploads, including concurrent ingestion and retention controls with no custom metadata tagging required.
 - Structured test case output (JSON + human-readable cards, CSV export).
 - Streaming feature summary + objectives plan precede each batch of structured test cards so reviewers see intent before steps.
 - Extensible plugin layer for future Jira/xTest integration without blocking the initial release.
@@ -45,9 +44,9 @@ gemini-tc/
 ├─ app/                  # Next.js route handlers + API endpoints
 ├─ components/           # React UI building blocks (upload zone, prompt editor, results table)
 ├─ lib/
-│  ├─ doc-processing/    # Text extraction, chunking, metadata tagging before File Search ingestion
-│  ├─ gemini.ts          # Thin client wrapping Gemini File Search + GenerateContent calls
-│  └─ schema.ts          # Zod/TypeScript schemas for prompts + responses
+│  ├─ constants/         # Upload/file-search limits, generation defaults, shared config
+│  ├─ server/            # Upload ledger, ingestion queue, Gemini client helpers
+│  └─ utils/             # Shared helpers for formatting and Gemini responses
 ├─ public/               # Static assets (logos, sample docs)
 ├─ scripts/              # Maintenance scripts (File Search store cleanup, sample ingestion)
 └─ README.md
@@ -104,7 +103,7 @@ The Gemini API File Search tool (see “Gemini API File Search: A Web Developer 
      }
    }));
    ```
-   We expose chunking controls (e.g., `maxTokensPerChunk`, `maxOverlapTokens`) and metadata tags (`customMetadata`) for advanced uploads so users can filter later.
+   Gemini exposes optional chunking + metadata controls, but this app simply uploads the original files and lets File Search manage extraction/indexing automatically.
 
 3. **Run grounded generation via the File Search tool**  
    ```ts
@@ -134,7 +133,7 @@ The Gemini API File Search tool (see “Gemini API File Search: A Web Developer 
    Stream responses to the UI, enforce schema validation, dedupe overlapping cases, and compute coverage tags before making the output available for export.
 
 ## UX Considerations
-- Show upload progress, chunking status, and Gemini call status so users trust the pipeline.
+- Show upload progress, ingestion status, and Gemini call status so users trust the pipeline.
 - Provide guardrails (max file size, virus scanning, auto redaction templates).
 - Let users edit prompts or regenerate with alternative depth (smoke vs. regression).
 - Offer download buttons or copy-to-clipboard for quick ticket creation once Jira integration becomes relevant.
@@ -153,7 +152,7 @@ The Gemini API File Search tool (see “Gemini API File Search: A Web Developer 
 5. **Advanced context reuse**: Build optional knowledge bases or cached Gemini file sets for teams that want reusable suites without juggling per-session uploads.
 
 ## Testing Strategy
-- Unit tests for text extraction utilities, Gemini file-upload wrappers, and schema validators.
+- Unit tests for the upload pipeline, Gemini file-upload wrappers, and schema validators.
 - Integration tests that mock Gemini responses (including file handles) to ensure deterministic UI rendering.
 - E2E smoke test covering upload → Gemini file reference → generation → export.
 - Reliability hooks (retry/backoff, rate limit handling) to keep UX smooth if the Gemini API throttles.
@@ -166,7 +165,7 @@ The Gemini API File Search tool (see “Gemini API File Search: A Web Developer 
 ## Next Steps
 - Scaffold the Next.js project structure summarized above.
 - Implement the document upload UI + API route for temporary storage.
-- Build the document processing pipeline (extraction, chunking where necessary, Gemini file uploads) with pluggable preprocessors.
+- Build the upload/ingestion pipeline (validation, temp storage, ingestion queue, Gemini file uploads) with pluggable preprocessors.
 - Wire the generation endpoint that calls Gemini with uploaded file references and streams structured results.
 - Polish UX (loading states, exports, sample prompts) and add analytics to learn how teams use the generator.
 
@@ -174,7 +173,7 @@ The Gemini API File Search tool (see “Gemini API File Search: A Web Developer 
 - Building the Gemini Test Case Generator shrinks the distance between raw requirement docs and actionable QA coverage. By leaning on Gemini 2.5 Flash plus File Search, testers iterate quickly without constantly re-authoring prompts from scratch.
 - File Search's 1,048,576-token context window and automatic chunking mean we can ingest full PDFs, DOCX, and Markdown drops without manually slicing them; thinking budgets (default 1024 tokens) ensure deeper reasoning stays predictable while the pricing table ($0.15 input / $0.60 non-thinking output / $3.50 thinking output) keeps finance in the loop.
 - Product flow: Upload files → Gemini indexes them via File Search → the orchestrator runs grounded generation that returns schema-conformant test cases with traceability to each source doc → the UI streams results, allows follow-up questions, and supports exports (JSON/CSV, Jira-ready text).
-- Upcoming focus: finalize the Next.js scaffolding, land the document processing + ingestion path, implement the File Search-backed generation service, and add analytics/guardrails so we can observe how teams use the workflow.
+- Upcoming focus: finalize the Next.js scaffolding, harden the upload/ingestion path, implement the File Search-backed generation service, and add analytics/guardrails so we can observe how teams use the workflow.
 
 ## Local Development
 
@@ -209,10 +208,10 @@ The Gemini API File Search tool (see “Gemini API File Search: A Web Developer 
 
 ### Document Upload API
 - `POST /api/uploads` accepts `multipart/form-data` via the `files` field (up to 5 files per request).
-- Each file is validated (20MB limit + PDF/DOC/DOCX/Markdown/Text MIME filter), hashed, and written to a unique directory within `TMP_DIR/<uploadId>/`.
+- Each file is validated (20MB limit + File Search-supported MIME types), hashed, and written to a unique directory within `TMP_DIR/<uploadId>/`.
 - Metadata is persisted alongside the file (`metadata.json`) containing checksum + original name so later processing stages can locate and ingest the content. The ledger now tracks ingestion status (`pending → processing → ready/failed`), attempt counts, and timestamps for the latest success/failure so retries are observable.
-- A document-processing pipeline (`lib/doc-processing/`) extracts text from PDF/DOCX/Markdown files, normalizes/cleans up the contents, optionally chunks them (`chunkText`) with configurable token/overlap windows, and tags each artifact with metadata (doc type, checksum, chunk count, adapter). Those metadata fields are passed through to File Search uploads so downstream queries can filter by doc type or version.
-- A server-side ingestion queue (`lib/server/ingestion-queue.ts`) persists pending jobs to `TMP_DIR/ingestion-queue.json`, invokes the doc-processing pipeline (`lib/doc-processing/prepare-upload.ts`), and streams each normalized file into the configured Gemini File Search store with automatic retries + exponential backoff. Metadata captures the resulting `documentName` so later stages can reference the processed asset even after a server restart.
+- Gemini handles extraction/indexing automatically, so we upload raw files directly to File Search once they pass validation—no custom chunking or adapters to maintain.
+- A server-side ingestion queue (`lib/server/ingestion-queue.ts`) persists pending jobs to `TMP_DIR/ingestion-queue.json` and streams the stored files into the configured Gemini File Search store with automatic retries + exponential backoff. The ledger captures the resulting `documentName` so later stages can reference the processed asset even after a server restart.
 - The API responds with `UploadArtifact` objects (`id`, `name`, `size`, `type`, `status`) which the client stores for later generation requests. The UI can request generation immediately; the backend blocks until the ingestion ledger reports `ready`.
 - Ensure `TMP_DIR` exists and is writable before running `npm run dev`; files are not auto-cleaned yet, so purge periodically during development.
 

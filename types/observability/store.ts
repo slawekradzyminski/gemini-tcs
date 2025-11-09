@@ -19,7 +19,6 @@ export type StoreSelectedDocument = {
   uploadId: string;
   originalName: string;
   documentName: string;
-  metadata?: Record<string, string | number>;
 };
 
 export type StoreSelectionPayload = {

@@ -10,7 +10,7 @@
 ## Coding Standards
 
 ### Project Structure
-- **Test files** are colocated with implementation files (e.g., `lib/doc-processing/chunk-text.spec.ts`)
+- **Test files** are colocated with implementation files (e.g., `lib/server/uploads.spec.ts`)
 - **TypeScript types** are defined in `/types` folder
 - **Zod schemas** are defined in `/schemas` folder
 - Tests follow the pattern: `// given`, `// when`, `// then` for setup, action, and assertions
@@ -22,4 +22,3 @@
 - Do not add comments explaining the code - code should be self-documenting
 - Create TypeScript types in `/types` folder
 - Use `npm` as the package manager
-

@@ -18,11 +18,11 @@
   - [x] Indicators for source document citations (per grounding metadata).
   - [x] Hide or summarize the verbose live preview once cards have streamed in.
 
-## 3. Document Processing Pipeline
-- [x] Implement `lib/doc-processing/`:
-  - [x] Text extraction adapters (PDF, DOCX, Markdown) with consistent normalization.
-  - [x] Optional chunking helpers (configurable `maxTokensPerChunk`, `maxOverlapTokens`).
-  - [x] Metadata tagging (doc type, version, checksum) for later filtering.
+## 3. Upload Pipeline
+- [x] Direct-to-File Search ingestion path:
+  - [x] Validate uploads server-side (size + File Search MIME allowlist) and persist to temp storage.
+  - [x] Stream stored files to Gemini File Search without bespoke extraction or chunking steps.
+  - [x] Track ingestion attempts + document references inside the upload ledger for later prompts.
 - [ ] Temporary storage flow:
   - [x] Upload → sanitized temp directory via Next.js API route + metadata ledger.
   - [x] Enqueue File Search ingestion job.
@@ -57,7 +57,7 @@
 - [ ] Logging & retention policy for documents and generation outputs.
 
 ## 8. Testing Strategy
-- [x] Unit tests for doc-processing utilities, Gemini client wrapper, schema validators (initial coverage added for ingestion queue helpers, generation schema parsing, and React surfaces; continue expanding breadth).
+- [x] Unit tests for the upload pipeline, Gemini client wrapper, schema validators (initial coverage added for ingestion queue helpers, generation schema parsing, and React surfaces; continue expanding breadth).
 - [ ] Integration tests mocking Gemini SDK (file ingestion + generation) to verify API route behavior.
 - [ ] E2E test: upload sample files → expect grounded cases with citations → export artifact.
 - [ ] Performance smoke to measure upload + indexing throughput under concurrent docs.

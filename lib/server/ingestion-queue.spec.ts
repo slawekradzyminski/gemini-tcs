@@ -39,20 +39,6 @@ vi.mock('@/lib/server/uploads', () => {
   };
 });
 
-const mockPreparedMetadata = {
-  doc_type: 'text',
-  chunk_count: 1,
-  checksum: 'abc',
-};
-
-vi.mock('@/lib/doc-processing/prepare-upload', () => ({
-  prepareFileForIngestion: vi.fn(async () => ({
-    filePath: '/tmp/file.txt',
-    mimeType: 'text/plain',
-    metadata: mockPreparedMetadata,
-  })),
-}));
-
 vi.mock('@/lib/server/file-search', () => ({
   uploadFileToDefaultStore: vi.fn(async () => ({
     documentName: 'fileSearch/doc-1',
@@ -105,13 +91,11 @@ describe('ingestion queue', () => {
       expect(ledgerState['upload-1'].ingestion.status).toBe('ready');
     }, { timeout: 4000 });
     expect(ledgerState['upload-1'].ingestion.documentName).toBe('fileSearch/doc-1');
-    expect(uploadFileToDefaultStore).toHaveBeenCalledWith(
-      expect.objectContaining({
-        metadata: expect.objectContaining({
-          doc_type: 'text',
-        }),
-      })
-    );
+    expect(uploadFileToDefaultStore).toHaveBeenCalledWith({
+      displayName: 'Readme',
+      filePath: '/tmp/file.txt',
+      mimeType: 'text/plain',
+    });
   });
 
   it('marks upload as failed when ingestion throws', async () => {

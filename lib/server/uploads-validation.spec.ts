@@ -35,4 +35,18 @@ describe('validateFile', () => {
 
     await expect(saveUpload(file)).rejects.toThrow('Skip empty files');
   });
+
+  it('falls back to markdown mime when browser reports octet-stream', async () => {
+    const file = new File(['# spec'], 'README.md', { type: 'application/octet-stream' });
+    (file as { arrayBuffer(): Promise<ArrayBuffer> }).arrayBuffer = async () =>
+      Buffer.from('# spec');
+
+    const { saveUpload } = await import('./uploads');
+
+    process.env.TMP_DIR = '/tmp';
+    process.env.GEMINI_API_KEY = 'test-key';
+    process.env.GEMINI_FILE_SEARCH_STORE_DISPLAY_NAME = 'test-store';
+
+    await expect(saveUpload(file)).resolves.toMatchObject({ type: 'text/markdown' });
+  });
 });

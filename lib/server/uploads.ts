@@ -7,8 +7,8 @@ import { sleep } from '@/lib/utils/sleep';
 import {
   MAX_FILE_BYTES,
   ALLOWED_MIME_TYPES,
-  ALLOWED_EXTENSIONS,
   METADATA_FILE_NAME,
+  EXTENSION_MIME_FALLBACKS,
 } from '@/lib/constants/uploads';
 
 export const MAX_FILES_PER_REQUEST = 5;
@@ -43,7 +43,6 @@ export type UploadLedger = {
     documentDisplayName?: string;
     fileSearchStoreName?: string;
     error?: string;
-    metadata?: Record<string, string | number>;
   };
 };
 
@@ -56,7 +55,8 @@ export type SavedUpload = {
 };
 
 export async function saveUpload(file: File): Promise<SavedUpload> {
-  validateFile(file);
+  const resolvedMime = resolveMimeType(file);
+  validateFile(file, resolvedMime);
   const fileArrayBuffer = await file.arrayBuffer();
   const buffer = Buffer.from(fileArrayBuffer);
   const checksum = crypto.createHash('sha256').update(buffer).digest('hex');
@@ -74,7 +74,7 @@ export async function saveUpload(file: File): Promise<SavedUpload> {
     uploadId,
     originalName: file.name,
     storedFileName,
-    mimeType: file.type || 'application/octet-stream',
+    mimeType: resolvedMime || 'application/octet-stream',
     size: file.size,
     checksum,
     createdAt: new Date().toISOString(),
@@ -91,12 +91,12 @@ export async function saveUpload(file: File): Promise<SavedUpload> {
     id: uploadId,
     name: file.name,
     size: file.size,
-    type: file.type || 'application/octet-stream',
+    type: resolvedMime || 'application/octet-stream',
     status: 'ready',
   };
 }
 
-function validateFile(file: File) {
+function validateFile(file: File, mimeType: string) {
   if (!(file instanceof File)) {
     throw new UploadError('Invalid file payload.');
   }
@@ -106,11 +106,22 @@ function validateFile(file: File) {
   if (file.size > MAX_FILE_BYTES) {
     throw new UploadError('Files must be 20MB or smaller.', 413);
   }
-  const mimeType = file.type || '';
-  const extension = path.extname(file.name).toLowerCase();
-  if (mimeType && !ALLOWED_MIME_TYPES.has(mimeType) && !ALLOWED_EXTENSIONS.has(extension)) {
-    throw new UploadError('Unsupported file type. Upload PDF, DOCX, Markdown, or text.');
+  if (mimeType && !ALLOWED_MIME_TYPES.has(mimeType)) {
+    throw new UploadError('Unsupported file type. Refer to filesearch.md for supported formats.');
   }
+}
+
+function resolveMimeType(file: File) {
+  const normalizedMime = (file.type || '').toLowerCase();
+  if (normalizedMime && normalizedMime !== 'application/octet-stream') {
+    return normalizedMime;
+  }
+  const extension = path.extname(file.name).toLowerCase();
+  const fallback = EXTENSION_MIME_FALLBACKS.get(extension);
+  if (fallback) {
+    return fallback;
+  }
+  return normalizedMime;
 }
 
 function sanitizeFileName(name: string) {
