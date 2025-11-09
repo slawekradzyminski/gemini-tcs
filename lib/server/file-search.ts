@@ -1,27 +1,17 @@
-import {
-  GoogleGenAI,
-  DocumentState,
-  type CustomMetadata,
-  type UploadToFileSearchStoreOperation,
-} from '@google/genai';
+import { DocumentState, type CustomMetadata, type UploadToFileSearchStoreOperation } from '@google/genai';
 import { serverEnv } from '@/lib/env/server';
 import { sleep } from '@/lib/utils/sleep';
 import type { UploadParams } from '@/types/file-search';
 import { FILE_SEARCH_UPLOAD_TIMEOUT_MS, FILE_SEARCH_POLL_INTERVAL_MS } from '@/lib/constants/file-search';
 import { recordStoreEvent } from '@/lib/server/observability';
+import {
+  getGeminiClient,
+  listFileSearchStores,
+  uploadToFileSearchStore,
+  waitForOperation,
+} from '@/lib/gemini';
 
-let client: GoogleGenAI | null = null;
 let cachedStoreName: string | null = null;
-
-export const getGeminiClient = () => {
-  if (!serverEnv.GEMINI_API_KEY) {
-    throw new Error('GEMINI_API_KEY is not configured. Run scripts/validate-env.js.');
-  }
-  if (!client) {
-    client = new GoogleGenAI({ apiKey: serverEnv.GEMINI_API_KEY });
-  }
-  return client;
-};
 
 export const getDefaultFileSearchStoreName = async (): Promise<string> => {
   if (cachedStoreName) {
@@ -32,20 +22,11 @@ export const getDefaultFileSearchStoreName = async (): Promise<string> => {
     throw new Error('GEMINI_FILE_SEARCH_STORE_DISPLAY_NAME is not configured.');
   }
 
-  const ai = getGeminiClient();
-  const pager = await ai.fileSearchStores.list({ config: { pageSize: 20 } });
-  let page = pager.page ?? [];
-
-  while (true) {
-    const match = page.find((store) => store.displayName === displayName && store.name);
-    if (match?.name) {
-      cachedStoreName = match.name;
-      return cachedStoreName;
-    }
-    if (!pager.hasNextPage()) {
-      break;
-    }
-    page = await pager.nextPage();
+  const stores = await listFileSearchStores({ pageSize: 20 });
+  const match = stores.find((store) => store.displayName === displayName && store.name);
+  if (match?.name) {
+    cachedStoreName = match.name;
+    return cachedStoreName;
   }
 
   throw new Error(
@@ -65,7 +46,6 @@ export const uploadFileToDefaultStore = async (params: UploadParams) => {
 };
 
 const uploadFileToStore = async (storeName: string, params: UploadParams, traceId?: string): Promise<string> => {
-  const ai = getGeminiClient();
   if (traceId) {
     recordStoreEvent({
       type: 'store.upload.started',
@@ -82,14 +62,14 @@ const uploadFileToStore = async (storeName: string, params: UploadParams, traceI
 
   let documentName: string;
   try {
-    const operation = await ai.fileSearchStores.uploadToFileSearchStore({
+    const operation = await uploadToFileSearchStore({
       fileSearchStoreName: storeName,
-      file: params.filePath,
       config: {
         mimeType: params.mimeType,
         displayName: params.displayName,
         customMetadata: toCustomMetadata(params.metadata),
       },
+      file: params.filePath,
     });
     documentName = await waitForUploadOperation(operation);
     if (traceId) {
@@ -154,23 +134,10 @@ const uploadFileToStore = async (storeName: string, params: UploadParams, traceI
 };
 
 const waitForUploadOperation = async (operation: UploadToFileSearchStoreOperation) => {
-  const ai = getGeminiClient();
-  const startedAt = Date.now();
-  let current = operation;
-
-  while (!current.done) {
-    if (Date.now() - startedAt > FILE_SEARCH_UPLOAD_TIMEOUT_MS) {
-      throw new Error('Timed out waiting for File Search upload operation.');
-    }
-    await sleep(FILE_SEARCH_POLL_INTERVAL_MS);
-    current = (await ai.operations.get({ operation: current })) as UploadToFileSearchStoreOperation;
-  }
-
-  if (current.error) {
-    throw new Error(`File Search upload failed: ${JSON.stringify(current.error)}`);
-  }
-
-  const documentName = current.response?.documentName;
+  const completed = await waitForOperation(operation, {
+    timeoutMessage: 'Timed out waiting for File Search upload operation.',
+  });
+  const documentName = completed.response?.documentName;
   if (!documentName) {
     throw new Error('File Search upload did not return a document name.');
   }

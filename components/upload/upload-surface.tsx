@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useId, useState } from 'react';
 import type { UploadArtifact } from '@/lib/models/client';
 import { cn } from '@/lib/utils/cn';
 
@@ -17,6 +17,7 @@ export function UploadSurface({
   isUploading,
   error,
 }: UploadSurfaceProps) {
+  const inputId = useId();
   const [isDragging, setIsDragging] = useState(false);
 
   const triggerUpload = useCallback(
@@ -75,22 +76,26 @@ export function UploadSurface({
             PDFs, DOCX, and Markdown up to 20MB each. Virus scanning hooks land soon.
           </p>
         </div>
-        <label
-          className={cn(
-            'cursor-pointer rounded-xl border border-emerald-400/40 px-4 py-2 text-sm font-medium text-emerald-200 transition',
-            'hover:bg-emerald-400/10',
-            isUploading && 'pointer-events-none opacity-50'
-          )}
-        >
-          {isUploading ? 'Uploading…' : 'Select files'}
+        <div className="relative">
+          <label
+            htmlFor={inputId}
+            className={cn(
+              'cursor-pointer rounded-xl border border-emerald-400/40 px-4 py-2 text-sm font-medium text-emerald-200 transition',
+              'hover:bg-emerald-400/10',
+              isUploading && 'pointer-events-none opacity-50'
+            )}
+          >
+            {isUploading ? 'Uploading…' : 'Select files'}
+          </label>
           <input
+            id={inputId}
             type="file"
             multiple
             disabled={isUploading}
             onChange={handleSelection}
-            className="hidden"
+            className="sr-only"
           />
-        </label>
+        </div>
       </div>
       <div
         onDragOver={handleDragOver}

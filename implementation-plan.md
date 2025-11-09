@@ -29,10 +29,10 @@
   - [x] Persist ingestion queue state with durable storage, retries, and metrics so restarts do not drop work.
 
 ## 4. Gemini File Search Integration
-- [ ] `lib/gemini.ts` client wrapper:
-  - Helpers for `fileSearchStores.create`, `list`, `uploadToFileSearchStore`, `documents.list`, `documents.delete`, `delete`.
-  - Polling abstraction for long-running upload/index operations.
-  - [x] Upload + polling helper is available via `lib/server/file-search.ts`; remaining lifecycle helpers still pending.
+- [x] `lib/gemini.ts` client wrapper:
+  - [x] Helpers for `fileSearchStores.create`, `list`, `uploadToFileSearchStore`, `documents.list`, `documents.delete`, `delete`.
+  - [x] Polling abstraction for long-running upload/index operations.
+  - [x] Upload + polling helper is centralized in `lib/gemini.ts` and consumed by `lib/server/file-search.ts`; remaining lifecycle helpers still pending.
 - [ ] Store lifecycle service:
   - Idempotent “create or find by displayName”.
   - TTL cleanup job (script under `scripts/`) to stay within quota.

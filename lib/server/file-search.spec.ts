@@ -1,38 +1,26 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest';
 
-const listMock = vi.fn();
-const uploadMock = vi.fn();
-const operationsGetMock = vi.fn();
+const listStoresMock = vi.fn();
+const uploadToStoreMock = vi.fn();
+const waitForOperationMock = vi.fn();
 const documentsGetMock = vi.fn();
 
 vi.mock('@/lib/utils/sleep', () => ({
   sleep: () => Promise.resolve(),
 }));
 
-vi.mock('@google/genai', () => {
-  class FakeGoogleGenAI {
-    fileSearchStores = {
-      list: listMock,
-      uploadToFileSearchStore: uploadMock,
+vi.mock('@/lib/gemini', () => ({
+  listFileSearchStores: (...args: unknown[]) => listStoresMock(...args),
+  uploadToFileSearchStore: (...args: unknown[]) => uploadToStoreMock(...args),
+  waitForOperation: (...args: unknown[]) => waitForOperationMock(...args),
+  getGeminiClient: () => ({
+    fileSearchStores: {
       documents: {
-        get: documentsGetMock,
+        get: (...args: unknown[]) => documentsGetMock(...args),
       },
-    };
-
-    operations = {
-      get: operationsGetMock,
-    };
-  }
-
-  return {
-    GoogleGenAI: FakeGoogleGenAI,
-    DocumentState: {
-      STATE_ACTIVE: 'STATE_ACTIVE',
-      STATE_PENDING: 'STATE_PENDING',
-      STATE_FAILED: 'STATE_FAILED',
     },
-  };
-});
+  }),
+}));
 
 async function loadModule() {
   return import('@/lib/server/file-search');
@@ -40,27 +28,18 @@ async function loadModule() {
 
 beforeEach(() => {
   vi.resetModules();
-  listMock.mockReset();
-  uploadMock.mockReset();
-  operationsGetMock.mockReset();
+  listStoresMock.mockReset();
+  uploadToStoreMock.mockReset();
+  waitForOperationMock.mockReset();
   documentsGetMock.mockReset();
 
-  process.env.GEMINI_API_KEY = 'test-key';
   process.env.GEMINI_FILE_SEARCH_STORE_DISPLAY_NAME = 'qa-testcases-store';
 
-  listMock.mockResolvedValue({
-    page: [{ name: 'fileSearchStores/store-1', displayName: 'qa-testcases-store' }],
-    hasNextPage: () => false,
-    nextPage: vi.fn(),
-  });
-
-  uploadMock.mockResolvedValue({ done: false });
-  operationsGetMock.mockImplementation(async ({ operation }) => ({
-    ...operation,
-    done: true,
+  listStoresMock.mockResolvedValue([{ name: 'fileSearchStores/store-1', displayName: 'qa-testcases-store' }]);
+  uploadToStoreMock.mockResolvedValue({ name: 'operations/1' });
+  waitForOperationMock.mockResolvedValue({
     response: { documentName: 'fileSearchStores/store-1/documents/doc-1' },
-  }));
-
+  });
   let callCount = 0;
   documentsGetMock.mockImplementation(async () => {
     callCount += 1;
@@ -80,15 +59,11 @@ describe('file search helpers', () => {
 
     expect(first).toBe('fileSearchStores/store-1');
     expect(second).toBe('fileSearchStores/store-1');
-    expect(listMock).toHaveBeenCalledTimes(1);
+    expect(listStoresMock).toHaveBeenCalledTimes(1);
   });
 
   it('throws when default store is missing', async () => {
-    listMock.mockResolvedValue({
-      page: [],
-      hasNextPage: () => false,
-      nextPage: vi.fn(),
-    });
+    listStoresMock.mockResolvedValue([]);
 
     const { getDefaultFileSearchStoreName } = await loadModule();
     await expect(getDefaultFileSearchStoreName()).rejects.toThrow(/no file search store/i);
@@ -108,7 +83,8 @@ describe('file search helpers', () => {
       documentName: 'fileSearchStores/store-1/documents/doc-1',
       fileSearchStoreName: 'fileSearchStores/store-1',
     });
-    expect(uploadMock).toHaveBeenCalledTimes(1);
+    expect(uploadToStoreMock).toHaveBeenCalledTimes(1);
+    expect(waitForOperationMock).toHaveBeenCalledTimes(1);
     expect(documentsGetMock).toHaveBeenCalledTimes(2);
   });
 });

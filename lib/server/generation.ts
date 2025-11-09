@@ -4,7 +4,7 @@ import type { DocumentContext, StreamOptions, StreamResult } from '@/types/gener
 import { ModelResponseSchema } from '@/schemas/generation';
 import { RESPONSE_SCHEMA, SYSTEM_INSTRUCTION, RESPONSE_SCHEMA_PROMPT } from '@/lib/constants/generation';
 import { extractTextFromChunk, coerceJson } from '@/lib/utils/gemini';
-import { getGeminiClient } from '@/lib/server/file-search';
+import { getGeminiClient } from '@/lib/gemini';
 import type { UploadLedger } from '@/lib/server/uploads';
 import { recordLLMEvent } from '@/lib/server/observability';
 import type { GenerateContentResponseUsageMetadata } from '@google/genai';

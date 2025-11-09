@@ -32,7 +32,7 @@ const streamChunks = [
 
 const generateContentStreamMock = vi.fn();
 
-vi.mock('@/lib/server/file-search', () => ({
+vi.mock('@/lib/gemini', () => ({
   getGeminiClient: () => ({
     models: {
       generateContentStream: (...args: unknown[]) => generateContentStreamMock(...args),
