@@ -196,6 +196,10 @@ export const ALLOWED_MIME_TYPES = new Set(
 );
 export const METADATA_FILE_NAME = 'metadata.json';
 
+export const MIME_TYPE_ALIASES = new Map<string, string>([
+  ['text/x-markdown', 'text/markdown'],
+]);
+
 export const EXTENSION_MIME_FALLBACKS = new Map<string, string>([
   ['.md', 'text/markdown'],
   ['.markdown', 'text/markdown'],

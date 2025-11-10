@@ -9,6 +9,7 @@ import {
   ALLOWED_MIME_TYPES,
   METADATA_FILE_NAME,
   EXTENSION_MIME_FALLBACKS,
+  MIME_TYPE_ALIASES,
 } from '@/lib/constants/uploads';
 
 export const MAX_FILES_PER_REQUEST = 5;
@@ -106,15 +107,18 @@ const validateFile = (file: File, mimeType: string) => {
   if (file.size > MAX_FILE_BYTES) {
     throw new UploadError('Files must be 20MB or smaller.', 413);
   }
-  if (mimeType && !ALLOWED_MIME_TYPES.has(mimeType)) {
-    throw new UploadError('Unsupported file type. Refer to filesearch.md for supported formats.');
+  if (mimeType) {
+    const baseMimeType = mimeType.split(';')[0].trim();
+    if (!ALLOWED_MIME_TYPES.has(baseMimeType)) {
+      throw new UploadError('Unsupported file type. Refer to filesearch.md for supported formats.');
+    }
   }
 }
 
 const resolveMimeType = (file: File) => {
-  const normalizedMime = (file.type || '').toLowerCase();
+  const normalizedMime = (file.type || '').split(';')[0].trim().toLowerCase();
   if (normalizedMime && normalizedMime !== 'application/octet-stream') {
-    return normalizedMime;
+    return MIME_TYPE_ALIASES.get(normalizedMime) || normalizedMime;
   }
   const extension = path.extname(file.name).toLowerCase();
   const fallback = EXTENSION_MIME_FALLBACKS.get(extension);
