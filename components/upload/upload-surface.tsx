@@ -75,7 +75,7 @@ export function UploadSurface({
         <div>
           <h2 className="text-lg font-semibold text-white">Upload documents</h2>
           <p className="text-sm text-slate-400">
-            PDFs, DOCX, and Markdown up to 20MB each. Virus scanning hooks land soon.
+            Files supported by Gemini File Search up to 100MB each (1GB total on the free tier).
           </p>
         </div>
         <div className="relative">

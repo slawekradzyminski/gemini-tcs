@@ -1,4 +1,5 @@
-export const MAX_FILE_BYTES = 20 * 1024 * 1024; // 20 MB
+export const MAX_FILE_BYTES = 100 * 1024 * 1024; // 100 MB
+export const MAX_PROJECT_FILE_SEARCH_BYTES = 1 * 1024 * 1024 * 1024; // 1 GB (Free tier total)
 
 // Mirror the MIME types documented in filesearch.md so uploads can be sent directly to Gemini File Search.
 export const FILE_SEARCH_SUPPORTED_MIME_TYPES = [

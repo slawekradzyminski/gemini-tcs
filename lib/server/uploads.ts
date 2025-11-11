@@ -1,11 +1,12 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
-import { promises as fs } from 'node:fs';
+import { promises as fs, Dirent } from 'node:fs';
 import { serverEnv } from '@/lib/env/server';
 import { enqueueIngestionJob } from '@/lib/server/ingestion-queue';
 import { sleep } from '@/lib/utils/sleep';
 import {
   MAX_FILE_BYTES,
+  MAX_PROJECT_FILE_SEARCH_BYTES,
   ALLOWED_MIME_TYPES,
   METADATA_FILE_NAME,
   EXTENSION_MIME_FALLBACKS,
@@ -58,6 +59,7 @@ export type SavedUpload = {
 export async function saveUpload(file: File): Promise<SavedUpload> {
   const resolvedMime = resolveMimeType(file);
   validateFile(file, resolvedMime);
+  await ensureProjectQuota(file.size);
   const fileArrayBuffer = await file.arrayBuffer();
   const buffer = Buffer.from(fileArrayBuffer);
   const checksum = crypto.createHash('sha256').update(buffer).digest('hex');
@@ -105,7 +107,7 @@ const validateFile = (file: File, mimeType: string) => {
     throw new UploadError('Skip empty files.');
   }
   if (file.size > MAX_FILE_BYTES) {
-    throw new UploadError('Files must be 20MB or smaller.', 413);
+    throw new UploadError('Files must be 100MB or smaller.', 413);
   }
   if (mimeType) {
     const baseMimeType = mimeType.split(';')[0].trim();
@@ -135,6 +137,47 @@ const sanitizeFileName = (name: string) => {
 const writeMetadata = async (uploadDir: string, metadata: UploadLedger) => {
   const metadataPath = path.join(uploadDir, METADATA_FILE_NAME);
   await fs.writeFile(metadataPath, JSON.stringify(metadata, null, 2), 'utf8');
+}
+
+const ensureProjectQuota = async (incomingBytes: number) => {
+  const bytesInUse = await getProjectUploadBytes();
+  if (bytesInUse + incomingBytes > MAX_PROJECT_FILE_SEARCH_BYTES) {
+    throw new UploadError('Free tier File Search stores are capped at 1GB total. Remove older uploads before adding more.', 413);
+  }
+}
+
+const getProjectUploadBytes = async (): Promise<number> => {
+  let entries: Dirent[] = [];
+  try {
+    entries = await fs.readdir(serverEnv.TMP_DIR, { withFileTypes: true });
+  } catch (error) {
+    const err = error as NodeJS.ErrnoException;
+    if (err?.code === 'ENOENT') {
+      return 0;
+    }
+    throw error;
+  }
+
+  let total = 0;
+  for (const entry of entries) {
+    if (!entry.isDirectory()) {
+      continue;
+    }
+    const metadataPath = path.join(serverEnv.TMP_DIR, entry.name, METADATA_FILE_NAME);
+    try {
+      const contents = await fs.readFile(metadataPath, 'utf8');
+      const ledger = JSON.parse(contents) as Partial<UploadLedger>;
+      if (typeof ledger.size === 'number' && Number.isFinite(ledger.size)) {
+        total += ledger.size;
+      }
+    } catch (error) {
+      const err = error as NodeJS.ErrnoException;
+      if (err?.code === 'ENOENT') {
+        continue;
+      }
+    }
+  }
+  return total;
 }
 
 export async function readUploadLedger(uploadId: string): Promise<UploadLedger> {

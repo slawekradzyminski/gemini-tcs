@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   MAX_FILE_BYTES,
+  MAX_PROJECT_FILE_SEARCH_BYTES,
   ALLOWED_MIME_TYPES,
   FILE_SEARCH_SUPPORTED_MIME_TYPES,
   METADATA_FILE_NAME,
@@ -8,13 +9,23 @@ import {
 } from './uploads';
 
 describe('MAX_FILE_BYTES', () => {
-  it('is set to 20MB', () => {
-    expect(MAX_FILE_BYTES).toBe(20 * 1024 * 1024);
+  it('is set to 100MB', () => {
+    expect(MAX_FILE_BYTES).toBe(100 * 1024 * 1024);
   });
 
   it('is a reasonable file size limit', () => {
     expect(MAX_FILE_BYTES).toBeGreaterThan(1024 * 1024); // > 1MB
-    expect(MAX_FILE_BYTES).toBeLessThan(100 * 1024 * 1024); // < 100MB
+    expect(MAX_FILE_BYTES).toBeLessThanOrEqual(100 * 1024 * 1024); // <= 100MB
+  });
+});
+
+describe('MAX_PROJECT_FILE_SEARCH_BYTES', () => {
+  it('matches the free tier 1GB cap', () => {
+    expect(MAX_PROJECT_FILE_SEARCH_BYTES).toBe(1 * 1024 * 1024 * 1024);
+  });
+
+  it('exceeds individual file size to allow batching', () => {
+    expect(MAX_PROJECT_FILE_SEARCH_BYTES).toBeGreaterThan(MAX_FILE_BYTES);
   });
 });
 

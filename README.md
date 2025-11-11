@@ -219,7 +219,8 @@ The Gemini API File Search tool (see “Gemini API File Search: A Web Developer 
 
 ### Document Upload API
 - `POST /api/uploads` accepts `multipart/form-data` via the `files` field (up to 5 files per request).
-- Each file is validated (20MB limit + File Search-supported MIME types), hashed, and written to a unique directory within `TMP_DIR/<uploadId>/`.
+- Each file is validated (100MB limit + File Search-supported MIME types), hashed, and written to a unique directory within `TMP_DIR/<uploadId>/`.
+- Free-tier File Search stores cap total indexed data at 1GB, so uploads beyond that threshold are rejected until older directories are removed from `TMP_DIR` (or the store is pruned).
 - Metadata is persisted alongside the file (`metadata.json`) containing checksum + original name so later processing stages can locate and ingest the content. The ledger now tracks ingestion status (`pending → processing → ready/failed`), attempt counts, and timestamps for the latest success/failure so retries are observable.
 - Gemini handles extraction/indexing automatically, so we upload raw files directly to File Search once they pass validation—no custom chunking or adapters to maintain.
 - A server-side ingestion queue (`lib/server/ingestion-queue.ts`) persists pending jobs to `TMP_DIR/ingestion-queue.json` and streams the stored files into the configured Gemini File Search store with automatic retries + exponential backoff. The ledger captures the resulting `documentName` so later stages can reference the processed asset even after a server restart.
