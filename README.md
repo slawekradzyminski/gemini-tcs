@@ -57,6 +57,7 @@ gemini-tc/
 - Example starter file:
   ```env
   GEMINI_API_KEY=your-gemini-key
+  GEMINI_FILE_SEARCH_STORE_DISPLAY_NAME=qa-testcases-store
   UPLOAD_BUCKET=temp-doc-uploads
   TMP_DIR=/tmp/gemini-tc
   ```
@@ -65,12 +66,12 @@ gemini-tc/
 ## Local Development Workflow
 1. **Install dependencies**  
    ```bash
-   pnpm install
+   npm install
    ```
 2. **Create `.env.local`** with the values shown above.
 3. **Start the dev server**  
    ```bash
-   pnpm dev
+   npm dev
    ```  
    This serves both the UI and API routes (Next.js). For Express + Vite setups, start each service separately.
 4. **Upload sample docs** from `samples/` or your own files, enter a prompt such as "Generate regression tests for the checkout flow," and click **Generate Test Cases**.
